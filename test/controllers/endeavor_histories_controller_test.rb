@@ -67,6 +67,33 @@ class EndeavorHistoriesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "web and API reject paid searches for a completed endeavor" do
+    with_enabled_history do |provider|
+      source_fixture
+      @endeavor.complete!(@manager)
+      sign_in_as(@manager)
+      get admin_endeavor_history_path(@endeavor)
+      assert_response :success
+      assert_select ".history-management p", text: "Reopen this Endeavor before searching its history."
+      assert_select "input[name=cost_acknowledged]", count: 0
+
+      %w[refresh resume].each do |operation|
+        @endeavor.update!(history_withdrawn: operation == "resume")
+        payload = { operation: operation, lock_version: @endeavor.lock_version, cost_acknowledged: true }
+        assert_no_difference [ "EndeavorHistoryRun.count", "EndeavorHistoryEvent.count" ] do
+          post admin_endeavor_history_path(@endeavor), params: payload
+          assert_redirected_to admin_endeavor_history_path(@endeavor)
+          assert_equal "Reopen this Endeavor before searching its history.", flash[:alert]
+          post api_endeavor_history_path(@endeavor), params: payload, as: :json
+          assert_response :unprocessable_entity
+          assert_includes response.body, "Reopen this Endeavor before searching its history."
+        end
+        assert_equal operation == "resume", @endeavor.reload.history_withdrawn?
+      end
+      assert_empty provider.calls
+    end
+  end
+
   test "history manager gets Jobs without gaining minutes-run access" do
     sign_in_as(@manager)
     get admin_jobs_path
@@ -78,18 +105,22 @@ class EndeavorHistoriesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "history management reports reused work separately from paid attempts" do
-    run = @endeavor.history_runs.create!(manifest: { "revisions" => [] }, fingerprint: "synthetic-reuse", status: "succeeded")
+  test "history management reports reused work and unresolved items separately from paid attempts" do
+    run = @endeavor.history_runs.create!(manifest: { "revisions" => [] }, fingerprint: "synthetic-reuse", status: "failed", error_category: "ambiguous")
     metadata = { "stage" => "discovery", "result_id" => 123 }
     @endeavor.history_events.create!(action: "reused", endeavor_history_run: run, metadata: metadata)
+    ambiguity = { "revision_id" => 12, "item_keys" => [ "annual-show" ], "shared_result_id" => 123 }
+    @endeavor.history_events.create!(action: "discovery_ambiguity", endeavor_history_run: run, metadata: ambiguity)
     sign_in_as(@manager)
     get api_endeavor_history_path(@endeavor), as: :json
     assert_response :success
     assert_empty response.parsed_body["runs"].first["steps"]
     assert_equal [ metadata ], response.parsed_body["runs"].first["reuses"]
+    assert_equal ambiguity, response.parsed_body["runs"].first["ambiguity"]
     get admin_endeavor_history_path(@endeavor)
     assert_response :success
     assert_includes response.body, "Reused 1 previously completed step"
+    assert_includes response.body, "annual-show"
   end
 
   test "history inspection reports both configured switches without starting work" do
@@ -387,7 +418,7 @@ class EndeavorHistoriesControllerTest < ActionDispatch::IntegrationTest
         perform_enqueued_jobs(only: EndeavorHistoryRefreshJob)
         perform_enqueued_jobs(only: EndeavorHistoryJob)
         assert_equal "succeeded", @endeavor.history_runs.recent.first.status
-        assert_equal "succeeded", picnic.history_runs.recent.first.status
+        assert_empty picnic.history_runs
         assert_equal %w[shared_discovery verify_shared_discovery summary verify_summary], provider.calls.map(&:first)
         sign_in_as(@member)
         2.times do

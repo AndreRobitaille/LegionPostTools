@@ -4,9 +4,9 @@ module Admin
     before_action :set_endeavor
 
     def show
-      @sources = EndeavorHistory::Sources.new(@endeavor)
+      @sources = EndeavorHistory::Sources.new(@endeavor) if @endeavor.active?
       @guidance = @endeavor.history_guidances.order(id: :desc).first
-      @runs = @endeavor.history_runs.recent.limit(20)
+      @runs = @endeavor.history_runs.includes(:discovery_ambiguity).recent.limit(20)
       @editions = @endeavor.history_editions.order(id: :desc).limit(10)
       @reuses = @endeavor.history_events.where(action: "reused", endeavor_history_run_id: @runs.pluck(:id)).group_by(&:endeavor_history_run_id)
     end

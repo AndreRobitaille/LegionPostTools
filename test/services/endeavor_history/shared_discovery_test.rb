@@ -14,7 +14,9 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     @manager = User.create!(person: Person.create!(first_name: "Test", last_name: "Officer"), email_address: "shared-history@example.test")
     %w[manage_agendas manage_minutes approve_minutes attest_minutes].each { |capability| @manager.permission_grants.create!(capability: capability) }
     @show = @organization.endeavors.create!(title: "Car Show", created_by: @manager)
-    @picnic = @organization.endeavors.create!(title: "Picnic", status: "completed", completed_at: 1.day.ago, completed_by: @manager, created_by: @manager)
+    @picnic = @organization.endeavors.create!(title: "Picnic", created_by: @manager)
+    @completed = @organization.endeavors.create!(title: "Previous Picnic", status: "completed", completed_at: 1.day.ago,
+      completed_by: @manager, created_by: @manager)
     @unrelated = @organization.endeavors.create!(title: "Newsletter", created_by: @manager)
     @withdrawn = @organization.endeavors.create!(title: "Withdrawn", history_withdrawn: true, created_by: @manager)
     @minutes = minutes("First meeting", 2.days.ago)
@@ -29,7 +31,7 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     end
   end
 
-  test "one shared pair publishes linked and untagged completed histories with negative coverage" do
+  test "one shared pair publishes linked and untagged active histories with negative coverage" do
     original = @revision.reload.attributes
     runs = [ @show, @picnic, @unrelated ].map { |endeavor| process(endeavor) }
     assert_equal [ "succeeded" ] * 3, runs.map(&:status)
@@ -46,6 +48,10 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     assert_equal original, @revision.reload.attributes
     assert_nil @minutes.sections.first.items.find_by!(title: "Finance report").endeavor_id
     assert_empty @withdrawn.history_runs
+    assert_empty @completed.history_runs
+    assert_nil EndeavorHistory::Requests.latest(@completed)
+    assert_includes shared.input.fetch("catalog").map(&:first), @completed.id
+    assert_not_includes shared.input.fetch("endeavors").pluck("id"), @completed.id
     runs.first(2).each do |run|
       history = EndeavorHistory::Presenter.new(run.endeavor.reload)
       assert_includes history.overview.to_json, "$100"
@@ -72,9 +78,21 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     assert_equal "shared_discovery_failed", process(@unrelated).error_category
     assert_equal before, @provider.calls.size
     assert_empty EndeavorHistoryEdition.all
+
+    @provider.alter = nil
+    @provider.calls.clear
+    later = attest(minutes("Later meeting", 1.day.ago))
+    [ @show, @picnic, @unrelated ].each do |endeavor|
+      run = process(endeavor)
+      assert_equal "succeeded", run.status
+      assert_equal [ later.id ], run.edition.manifest.fetch("revisions").pluck("id")
+    end
+    assert_equal [ later.id ], @provider.calls.filter_map { |_stage, input| input.dig("source", "revision_id") }.uniq
+    assert_equal 1, stages.count("shared_discovery")
+    assert_not_includes stages, "discovery"
   end
 
-  test "missing duplicate and foreign targets invalid citations and ambiguity never publish" do
+  test "missing duplicate and foreign targets invalid citations and incomplete outcomes never publish" do
     input = shared_input
     candidate = @provider.call(stage: "shared_discovery", input: input, schema: EndeavorHistory::Schemas.shared_discovery).fetch("data")
     broken = [
@@ -82,7 +100,6 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
       ->(data) { data["endeavors"][1] = data["endeavors"][0].deep_dup },
       ->(data) { data["endeavors"][0]["endeavor_id"] = @withdrawn.id },
       ->(data) { data["endeavors"][0]["items"][0]["facts"][0]["source_ids"] = [ "invented" ] },
-      ->(data) { data["endeavors"][0]["items"][0]["relevance"] = "ambiguous" },
       ->(data) { data["endeavors"][0]["items"][0]["outcomes"] = [] }
     ]
     broken.each do |change|
@@ -93,6 +110,78 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     @provider.alter = ->(stage, _input, data) { data["endeavors"].pop if stage == "shared_discovery" }
     assert_equal "coverage", process(@show).error_category
     assert_empty EndeavorHistoryEdition.all
+  end
+
+  test "one ambiguous target shares verification of clear targets and stays out of later paid discovery" do
+    11.times { |index| @organization.endeavors.create!(title: "Active project #{index}", created_by: @manager) }
+    ambiguous_revision = attest(minutes("Ambiguous meeting", 1.day.ago))
+    original = ambiguous_revision.attributes
+    @provider.alter = lambda do |stage, _input, data|
+      mark_ambiguous(data, @picnic.id) if stage == "shared_discovery"
+    end
+
+    producer = process(@show)
+    follower = process(@picnic)
+    assert_equal "succeeded", producer.status
+    assert_equal "ambiguous", follower.error_category
+    assert_nil follower.edition
+    assert_equal 0, follower.tokens
+    @organization.endeavors.eligible_for_history.where.not(id: [ @show.id, @picnic.id ]).find_each do |endeavor|
+      assert_equal "succeeded", process(endeavor).status
+    end
+    assert_equal %w[shared_discovery verify_shared_discovery summary verify_summary], stages
+    extraction, verification = @provider.calls.first(2).map(&:last)
+    assert_equal 14, extraction.fetch("endeavors").size
+    assert_equal 13, verification.fetch("endeavors").size
+    assert_equal extraction.fetch("source"), verification.fetch("source")
+    assert_equal extraction.fetch("catalog"), verification.fetch("catalog")
+    assert_not_includes verification.fetch("candidate").fetch("endeavors").pluck("endeavor_id"), @picnic.id
+    result = EndeavorHistoryDiscovery.find_by!(owner_run: producer).result
+    assert_equal verification.fetch("endeavors").pluck("id"), result.verification.fetch("verified_endeavor_ids")
+    details = follower.discovery_ambiguity.metadata
+    assert_equal ambiguous_revision.id, details.fetch("revision_id")
+    assert_equal [ extraction.fetch("source").fetch("items").first.fetch("key") ], details.fetch("item_keys")
+    assert_equal result.id, details.fetch("shared_result_id")
+
+    @provider.alter = nil
+    @provider.calls.clear
+    later = attest(minutes("Later meeting", 1.hour.ago))
+    updated = process(@picnic)
+    assert_equal "succeeded", updated.status
+    assert_equal [ later.id ], updated.edition.manifest.fetch("revisions").pluck("id")
+    assert_equal [ later.id ], @provider.calls.filter_map { |_stage, input| input.dig("source", "revision_id") }.uniq
+    assert_not_includes stages, "discovery"
+    assert EndeavorHistory::Presenter.new(@picnic.reload).newer_minutes?
+    assert_equal original, ambiguous_revision.reload.attributes
+
+    manual = EndeavorHistory::Processing.request(@picnic, requester: @manager, force: true, meeting_id: ambiguous_revision.meeting_minutes.meeting_id)
+    EndeavorHistory::Processing.new(manual, provider: @provider).call
+    assert_equal "succeeded", manual.reload.status
+    assert_includes manual.edition.manifest.fetch("revisions").pluck("id"), ambiguous_revision.id
+  end
+
+  test "an all ambiguous batch stops after one extraction" do
+    @provider.alter = lambda do |stage, _input, data|
+      data.fetch("endeavors").pluck("endeavor_id").each { |id| mark_ambiguous(data, id) } if stage == "shared_discovery"
+    end
+
+    assert_equal "ambiguous", process(@show).error_category
+    assert_equal "shared_discovery_failed", process(@picnic).error_category
+    assert_equal %w[shared_discovery], stages
+    assert_nil EndeavorHistoryDiscovery.sole.result
+    assert_empty EndeavorHistoryEdition.all
+  end
+
+  test "clear consumers can reuse the batch when the producer itself is ambiguous" do
+    @provider.alter = ->(stage, _input, data) { mark_ambiguous(data, @show.id) if stage == "shared_discovery" }
+
+    producer = process(@show)
+    assert_equal "ambiguous", producer.error_category
+    assert_nil producer.edition
+    assert_equal producer, EndeavorHistoryDiscovery.sole.result.endeavor_history_run
+
+    assert_equal "succeeded", process(@picnic).status
+    assert_equal %w[shared_discovery verify_shared_discovery summary verify_summary], stages
   end
 
   test "interrupted extraction resumes at verification and consumers cannot start their own retries" do
@@ -289,6 +378,39 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     assert_empty @provider.calls
   end
 
+  test "completion stops queued work and preserves the existing history" do
+    previous = process(@show).edition
+    attest(minutes("Later meeting", 1.day.ago))
+    pending = new_run(@show)
+    @provider.calls.clear
+
+    @show.complete!(@manager)
+    EndeavorHistory::Processing.new(pending, provider: @provider).call
+    assert_equal [ "superseded", "completed", 0 ], [ pending.reload.status, pending.error_category, pending.tokens ]
+    assert_equal previous, EndeavorHistory::Presenter.new(@show).edition
+    error = assert_raises(EndeavorHistory::Error) do
+      EndeavorHistory::Processing.request(@show, requester: @manager, force: true)
+    end
+    assert_equal "completed", error.category
+    assert_empty @provider.calls
+
+    @show.reopen!
+    newer = attest(minutes("Meeting after reopening", 1.hour.ago))
+    reopened = process(@show)
+    assert_equal "succeeded", reopened.status
+    assert_includes reopened.edition.manifest.fetch("revisions").pluck("id"), newer.id
+  end
+
+  test "completion during an extraction prevents further calls and publication" do
+    @provider.alter = ->(stage, _input, _data) { @show.complete!(@manager) if stage == "shared_discovery" }
+
+    run = process(@show)
+    assert_equal [ "superseded", "completed" ], [ run.status, run.error_category ]
+    assert run.steps.sole.fetch("reserved")
+    assert_equal %w[shared_discovery], stages
+    assert_nil run.edition
+  end
+
   test "manual searches retain target scope and revoked authority blocks them" do
     run = EndeavorHistory::Processing.request(@show, requester: @manager, force: true, meeting_id: @minutes.meeting_id)
     EndeavorHistory::Processing.new(run, provider: @provider).call
@@ -306,6 +428,11 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
   private
 
   def stages = @provider.calls.map(&:first)
+
+  def mark_ambiguous(data, endeavor_id)
+    item = data.fetch("endeavors").find { |entry| entry.fetch("endeavor_id") == endeavor_id }.fetch("items").first
+    item.merge!("relevance" => "ambiguous", "reason" => "The source could refer to two annual events.", "facts" => [])
+  end
 
   def new_run(endeavor)
     EndeavorHistory::Processing.request(endeavor, attestation_request: EndeavorHistory::Requests.latest(endeavor))

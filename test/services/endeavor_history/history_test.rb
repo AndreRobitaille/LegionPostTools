@@ -304,7 +304,7 @@ class EndeavorHistoryTest < ActiveSupport::TestCase
     end
   end
 
-  test "attestation queues a refresh for membership and executive minutes without withdrawn or foreign endeavors" do
+  test "attestation queues a refresh only for eligible active endeavors in the meeting organization" do
     sibling = @organization.endeavors.create!(title: "Picnic", summary: "Family picnic", created_by: @manager)
     completed = @organization.endeavors.create!(title: "Done show", summary: "Finished fundraiser", created_by: @manager,
       status: "completed", completed_by: @manager, completed_at: Time.current)
@@ -317,11 +317,12 @@ class EndeavorHistoryTest < ActiveSupport::TestCase
     minutes.sections.first.items.create!(title: "Car Show", behavior_type: "report_slot", position: 1, body: "The committee confirmed the show date.")
     clear_enqueued_jobs
 
-    assert_enqueued_jobs 3, only: EndeavorHistoryRefreshJob do
+    assert_enqueued_jobs 2, only: EndeavorHistoryRefreshJob do
       attest(minutes)
     end
     queued = enqueued_jobs.select { |job| job[:job] == EndeavorHistoryRefreshJob }.map { |job| [ job[:args].first ] }
-    assert_equal [ [ @endeavor.id ], [ sibling.id ], [ completed.id ] ].sort, queued.sort
+    assert_equal [ [ @endeavor.id ], [ sibling.id ] ].sort, queued.sort
+    assert_nil EndeavorHistory::Requests.latest(completed)
     assert_not_includes queued.flatten, withdrawn.id
     assert_not_includes queued.flatten, foreign.id
     assert_no_enqueued_jobs(only: EndeavorHistoryReconcileJob)

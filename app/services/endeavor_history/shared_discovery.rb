@@ -3,8 +3,8 @@ module EndeavorHistory
     # Pending consumers do not own recovery authority or spend reservations.
     class Waiting < StandardError; end
 
-    def self.targets(organization)
-      organization.endeavors.where(history_withdrawn: false).order(:id).map do |endeavor|
+    def self.targets(endeavors)
+      endeavors.map do |endeavor|
         guidance = endeavor.history_guidances.order(id: :desc).first
         { "id" => endeavor.id, "title" => endeavor.title, "summary" => endeavor.summary,
           "guidance_id" => guidance&.id, "guidance" => guidance&.body.to_s, "generation" => endeavor.history_generation }

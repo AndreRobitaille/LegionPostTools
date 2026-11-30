@@ -437,7 +437,7 @@ class MeetingMinutes < ApplicationRecord
   def schedule_endeavor_history
     return unless EndeavorHistory::Config.enabled?
 
-    organization.endeavors.where(history_withdrawn: false).find_each do |endeavor|
+    organization.endeavors.eligible_for_history.find_each do |endeavor|
       EndeavorHistory::Requests.enqueue(endeavor)
     end
   end

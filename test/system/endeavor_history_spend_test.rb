@@ -104,6 +104,25 @@ class EndeavorHistorySpendTest < ApplicationSystemTestCase
     assert_equal 2, endeavor.history_runs.count
   end
 
+  test "completed endeavors explain how to search again at desktop and phone widths" do
+    endeavor = @organization.endeavors.create!(title: "Community breakfast", created_by: @user)
+    endeavor.complete!(@user)
+
+    [ 1400, 320 ].each do |width|
+      page.current_window.resize_to(width, 900)
+      visit admin_endeavor_history_path(endeavor)
+      assert_text "Reopen this Endeavor before searching its history."
+      assert_no_button "Search past minutes"
+      assert_no_button "Resume and search"
+      assert_no_field "I understand this search costs the Post money."
+      assert_not page.evaluate_script("document.documentElement.scrollWidth > innerWidth")
+      size = page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('.history-management .card-body p')).fontSize)")
+      assert_operator size, :>=, 16
+      capture_system_screenshot("completed-endeavor-history-#{width}")
+    end
+    assert_empty endeavor.history_runs
+  end
+
   private
 
   def assert_readable_history_form

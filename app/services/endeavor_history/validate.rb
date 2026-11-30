@@ -7,16 +7,23 @@ module EndeavorHistory
       entries = data.fetch("endeavors")
       raise Error, "coverage" unless entries.is_a?(Array) && entries.pluck("endeavor_id") == targets.pluck("id")
       entries.each do |entry|
-        discovery!(entry, input.fetch("source").merge("target_endeavor_id" => entry.fetch("endeavor_id")))
+        discovery!(entry, input.fetch("source").merge("target_endeavor_id" => entry.fetch("endeavor_id")), allow_ambiguity: true)
       end
       data
     rescue KeyError, TypeError, NoMethodError
       raise Error, "invalid_output"
     end
 
-    def discovery!(data, source)
+    def ambiguous_item_keys(entry)
+      entry.fetch("items").select { |item| item["relevance"] == "ambiguous" }.pluck("key")
+    end
+
+    def discovery!(data, source, allow_ambiguity: false)
       entries = data.fetch("items")
       raise Error, "coverage" unless entries.is_a?(Array) && entries.map { |item| item["key"] } == source.fetch("items").map { |item| item["key"] }
+      # A shared target with an ambiguous item is withheld in full.
+      return data if allow_ambiguity && entries.any? { |entry| entry["relevance"] == "ambiguous" }
+
       entries.zip(source.fetch("items")).each do |entry, item|
         raise Error, "ambiguous" if entry["relevance"] == "ambiguous"
         raise Error, "invalid_output" unless %w[related no_match].include?(entry["relevance"])

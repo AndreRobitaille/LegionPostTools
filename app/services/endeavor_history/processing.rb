@@ -7,6 +7,7 @@ module EndeavorHistory
         raise Error, "no_sources"
       end
       run = endeavor.with_lock do
+        raise Error, "completed" if endeavor.completed?
         raise Error, "withdrawn" if endeavor.history_withdrawn?
         manifest = Sources.new(endeavor).manifest
         if attestation_request
@@ -114,7 +115,9 @@ module EndeavorHistory
       @guidance = @endeavor.history_guidances.find_by(id: @run.manifest["guidance_id"])&.body.to_s
       automatic = @request["attestation_request_id"].present?
       selected_ids = if automatic
-        @request["revision_ids"] || Requests.revision_ids(@endeavor, @run.manifest)
+        requested = @request["revision_ids"] || Requests.revision_ids(@endeavor, @run.manifest)
+        blocked = Requests.blocked_shared_revision_ids(@endeavor) - [ @request["shared_revision_id"] ]
+        requested - blocked
       elsif @request["meeting_id"]
         documents.select { |document| document["meeting_id"] == @request["meeting_id"] }.pluck("revision_id")
       end
@@ -134,7 +137,7 @@ module EndeavorHistory
       end
       EndeavorHistoryJob.set(wait: 1.minute).perform_later(@run.id) unless @run.terminal?
     rescue Error => error
-      finish_failure(error.category)
+      finish_failure(error.category, details: error.details)
     rescue StandardError => error
       finish_failure("worker_error")
       Rails.logger.error("Endeavor history run #{@run.id} failed (#{error.class.name})")
@@ -222,7 +225,32 @@ module EndeavorHistory
         record_reuse("discovery", "shared_result_id" => result.id, "producer_run_id" => result.endeavor_history_run_id,
           "revision_id" => source.fetch("revision_id"))
       end
-      result.candidate.fetch("endeavors").find { |entry| entry["endeavor_id"] == @endeavor.id }
+      entry = result.candidate.fetch("endeavors").find { |target| target["endeavor_id"] == @endeavor.id }
+      hold_ambiguous_target!(entry, source, shared_result_id: result.id)
+      raise Error, "verification_failed" unless result.verification.fetch("verified_endeavor_ids", []).include?(@endeavor.id)
+      entry
+    end
+
+    def hold_ambiguous_target!(entry, source, shared_result_id: nil)
+      keys = Validate.ambiguous_item_keys(entry)
+      return if keys.empty?
+
+      raise Error.new("ambiguous", details: { "revision_id" => source.fetch("revision_id"), "item_keys" => keys,
+        "shared_result_id" => shared_result_id }.compact)
+    end
+
+    def verification_payload(stage, input, candidate)
+      return input.merge("candidate" => candidate) unless stage == "shared_discovery"
+
+      entries = candidate.fetch("endeavors")
+      clear = entries.select { |entry| Validate.ambiguous_item_keys(entry).empty? }
+      if clear.empty?
+        target = entries.find { |entry| entry["endeavor_id"] == @endeavor.id }
+        hold_ambiguous_target!(target, input.fetch("source"))
+      end
+      ids = clear.pluck("endeavor_id")
+      input.merge("endeavors" => input.fetch("endeavors").select { |target| ids.include?(target.fetch("id")) },
+        "candidate" => { "endeavors" => clear })
     end
 
     def compose(meetings)
@@ -285,15 +313,17 @@ module EndeavorHistory
         candidate = invoke(stage, request_input, schema, reuse: reuse)
         begin
           yield candidate
-          verification_input = input.merge("candidate" => candidate)
+          verification_input = verification_payload(stage, input, candidate)
           report = invoke("verify_#{stage}", verification_input, Schemas.verification, reuse: reuse)
           allowed = source_ids(input)
           Validate.verification!(report, allowed)
           ensure_current!
+          report = report.merge("verified_endeavor_ids" => verification_input.fetch("endeavors").pluck("id")) if stage == "shared_discovery"
           @reuse.save(stage, input, candidate, report)
           return candidate
         rescue Error => error
           # Transport, budget, and stale-authority failures are not content repairs.
+          raise if stage == "shared_discovery" && error.category == "ambiguous"
           raise if attempt == 1 || !%w[coverage ambiguous invalid_output invalid_citation verification_failed].include?(error.category)
           repair = { "category" => error.category, "candidate" => candidate, "verification" => report, "structural_findings" => error.details }
         end
@@ -317,6 +347,7 @@ module EndeavorHistory
       index = nil
       @endeavor.organization.with_lock do
         @run.reload
+        raise Error, "superseded" unless @run.status == "running"
         raise Error, "call_budget" if @run.steps.length >= Config.max_calls
         # Reserve conservatively before making a paid call, including responses lost to timeouts.
         reserved = serialized.bytesize + Prompt.instructions(stage).bytesize + JSON.generate(schema).bytesize + Config.max_output_tokens
@@ -332,6 +363,8 @@ module EndeavorHistory
       end
       result = @provider.call(stage: stage, input: input, schema: schema)
       @run.with_lock do
+        # Completing the Endeavor can stop the run while a provider call is in flight.
+        raise Error, "superseded" if @run.terminal?
         steps = @run.steps.deep_dup
         usage = result.fetch("total_tokens", 0).to_i
         recorded = result.merge("reserved" => usage <= 0)
@@ -344,13 +377,15 @@ module EndeavorHistory
 
     def ensure_current!
       raise Error, "disabled" unless Config.enabled?
+      @endeavor.reload
+      raise Error, "completed" if @endeavor.completed?
       if @shared_group
         raise Error, "disabled" unless Config.shared_discovery?
-        raise Error, "source_changed" unless @shared_group.fetch("targets") == SharedDiscovery.targets(@endeavor.organization)
+        targets = @endeavor.organization.endeavors.eligible_for_history.order(:id)
+        raise Error, "source_changed" unless @shared_group.fetch("targets") == SharedDiscovery.targets(targets)
       end
       @run.reload
       raise Error, "superseded" unless @run.status == "running"
-      @endeavor.reload
       raise Error, "withdrawn" if @endeavor.history_withdrawn?
       if @run.requested_by && (@run.requested_by.reload.disabled_at.present? || !@run.requested_by.can?("manage_agendas"))
         raise Error, "forbidden"
@@ -389,10 +424,17 @@ module EndeavorHistory
       end
     end
 
-    def finish_failure(category)
-      @run.reload
-      return if @run.terminal?
-      @run.update!(status: category == "source_changed" ? "superseded" : "failed", error_category: category, finished_at: Time.current)
+    def finish_failure(category, details: nil)
+      @endeavor.with_lock do
+        @run.with_lock do
+          return if @run.terminal?
+          if category == "ambiguous" && details.present?
+            @endeavor.history_events.create!(action: "discovery_ambiguity", endeavor_history_run: @run, metadata: details)
+          end
+          status = %w[completed source_changed superseded].include?(category) ? "superseded" : "failed"
+          @run.update!(status: status, error_category: category, finished_at: Time.current)
+        end
+      end
     end
   end
 end

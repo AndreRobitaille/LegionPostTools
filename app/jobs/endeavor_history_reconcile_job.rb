@@ -6,7 +6,7 @@ class EndeavorHistoryReconcileJob < ApplicationJob
     return unless EndeavorHistory::Config.enabled?
     scope = organization_id ? Organization.where(id: organization_id) : Organization.all
     scope.find_each do |organization|
-      organization.endeavors.where(history_withdrawn: false).find_each do |endeavor|
+      organization.endeavors.eligible_for_history.find_each do |endeavor|
         recover_stalled(endeavor)
         EndeavorHistory::Requests.enqueue(endeavor) unless endeavor.history_runs.active.exists?
       end

@@ -17,8 +17,7 @@ namespace :endeavor_history do
     after = Integer(ENV.fetch("AFTER_ID", "0"))
     abort "LIMIT must be 1..25 and AFTER_ID nonnegative" unless limit.between?(1, 25) && after >= 0
     abort "Set ENDEAVOR_HISTORY_ENABLED=1 only after evaluating the pipeline and its budget" unless EndeavorHistory::Config.enabled?
-    Endeavor.where("id > ?", after).order(:id).limit(limit).each do |endeavor|
-      next if endeavor.history_withdrawn?
+    Endeavor.eligible_for_history.where("id > ?", after).order(:id).limit(limit).each do |endeavor|
       begin
         run = EndeavorHistory::Processing.request(endeavor, backfill: true)
         puts({ endeavor_id: endeavor.id, run_id: run.id, status: run.status, next_after_id: endeavor.id }.to_json)

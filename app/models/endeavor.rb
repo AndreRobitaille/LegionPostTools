@@ -51,6 +51,7 @@ class Endeavor < ApplicationRecord
   scope :active, -> { where(status: "active") }
   scope :completed, -> { where(status: "completed") }
   scope :recently_completed, -> { completed.order(completed_at: :desc, title: :asc) }
+  scope :eligible_for_history, -> { active.where(history_withdrawn: false) }
 
   def active? = status == "active"
   def completed? = status == "completed"
@@ -79,7 +80,9 @@ class Endeavor < ApplicationRecord
         raise ActiveRecord::RecordInvalid, self
       end
 
-      update!(status: "completed", completed_by: user, completed_at: Time.current)
+      now = Time.current
+      history_runs.active.update_all(status: "superseded", error_category: "completed", finished_at: now, updated_at: now)
+      update!(status: "completed", completed_by: user, completed_at: now)
     end
   end
 

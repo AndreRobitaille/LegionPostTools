@@ -84,6 +84,7 @@ module EndeavorsHelper
   def endeavor_history_error(category)
     {
       "disabled" => "Automatic history is not enabled for this installation yet.",
+      "completed" => "Reopen this Endeavor before searching its history.",
       "no_sources" => "No member-visible minutes are available yet.",
       "withdrawn" => "Automatic history is paused. Resume it before refreshing.",
       "forbidden" => "The requester no longer has permission to manage this history.",

@@ -19,6 +19,7 @@ module EndeavorHistory
         when "withdraw"
           endeavor.history_withdrawn = true
         when "resume"
+          raise Error, "completed" if endeavor.completed?
           endeavor.history_withdrawn = false
         end
         endeavor.history_generation += 1
