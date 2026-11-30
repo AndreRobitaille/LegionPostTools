@@ -88,7 +88,8 @@ module EndeavorHistory
       endeavors entry per target, in supplied order, with its exact endeavor_id and complete items array.
       Apply the following discovery rules separately to EACH target and its own guidance. Multiple
       Endeavors may share a passage or outcome; do not assign a passage exclusively to its first match.
-      Completed Endeavors remain eligible. Check incidental, untagged, and multi-Endeavor reports.
+      Check incidental, untagged, and multi-Endeavor reports about the supplied targets.
+      Use other catalog identities as context. Do not generate entries for them.
       Keep similar annual identities separate. No target may borrow another target's guidance or facts.
     TEXT
     SHARED_DISCOVERY_RULES = DISCOVERY.sub("only the target is being analyzed", "each target is analyzed separately").freeze
@@ -104,8 +105,9 @@ module EndeavorHistory
       explicitly linked to another target does not require a date fact or heading citation for this target.
     TEXT
     VERIFY_SHARED_DISCOVERY = <<~TEXT.freeze
-      Audit EVERY target in the shared candidate independently against the COMPLETE supplied source
-      and that target's identity and guidance. Require exactly one endeavors entry per supplied target
+      Audit EVERY supplied target independently against the COMPLETE supplied source and that target's
+      identity and guidance. Other catalog identities are context for distinguishing similar work.
+      Require exactly one endeavors entry per supplied target
       in order. Every entry must account for every source item and outcome, including negative matches.
       Do not assume a passage can concern only one Endeavor. Look for omissions across targets and
       mistaken assignments between similar annual identities. Any material failure in any target fails

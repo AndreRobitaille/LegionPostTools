@@ -5,9 +5,9 @@ module EndeavorHistory
     def record_attestation(minutes)
       return unless Config.enabled?
 
-      endeavors = minutes.organization.endeavors.where(history_withdrawn: false).order(:id).to_a
+      endeavors = minutes.organization.endeavors.eligible_for_history.order(:id).to_a
       shared = if Config.shared_discovery?
-        { "id" => SecureRandom.uuid, "targets" => SharedDiscovery.targets(minutes.organization) }
+        { "id" => SecureRandom.uuid, "targets" => SharedDiscovery.targets(endeavors) }
       end
       endeavors.each do |endeavor|
         endeavor.history_events.create!(action: "attestation_requested", metadata: {
@@ -37,6 +37,17 @@ module EndeavorHistory
         context(request.metadata.fetch("manifest")) == context(manifest)
     end
 
+    def blocked_shared_revision_ids(endeavor)
+      # Older unresolved requests can still be picked up after overlapping attestations.
+      # Only a shared request with a permanent failure loses automatic discovery.
+      attempts = endeavor.history_events.where(action: "requested").where("metadata ? 'shared_revision_id'")
+        .includes(:endeavor_history_run).order(id: :desc)
+      attempts.uniq { |event| event.metadata.fetch("shared_revision_id") }.filter_map do |event|
+        run = event.endeavor_history_run
+        event.metadata.fetch("shared_revision_id") if run&.status == "failed" && !recoverable?(run)
+      end
+    end
+
     def pending(endeavor)
       manifest = Sources.new(endeavor).request_inputs
       endeavor.history_events.where(action: "attestation_requested").order(id: :desc).detect do |request|
@@ -50,7 +61,7 @@ module EndeavorHistory
     end
 
     def enqueue(endeavor, request = pending(endeavor))
-      return unless Config.enabled? && !endeavor.history_withdrawn?
+      return unless Config.enabled? && endeavor.active? && !endeavor.history_withdrawn?
       return unless valid?(endeavor, request, Sources.new(endeavor).request_inputs)
       return if resolved?(endeavor, request)
 

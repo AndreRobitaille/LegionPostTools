@@ -8,7 +8,7 @@ The model profile, official-record authority, and member presentation stay the s
 
 Attesting a meeting should not pay to read the same source separately for every
 Endeavor. One extraction/check pair examines all eligible human-defined Endeavors,
-including completed ones and untagged mentions. Only histories with changed facts
+including untagged mentions about active Endeavors. Only histories with changed facts
 need new prose. The frozen minutes, primary links, and officer actions are never
 rewritten. Members keep the existing source-backed history and source reader.
 
@@ -24,21 +24,27 @@ negative coverage; unusually verbose facts can still hit the explicit provider c
 
 When the shared-discovery switch is enabled, attestation records the same durable
 per-Endeavor requests as before, adding a common group ID and frozen target identities,
-guidance, and generations. Withdrawn histories are excluded; completed identities
-remain eligible. The full catalog remains available to distinguish annual events.
+guidance, and generations. Only active, non-withdrawn Endeavors receive paid work.
+Completing an Endeavor stops queued and subsequent paid work, including manual searches.
+Published histories and source links remain available under their existing rules. The
+full catalog remains available as identity context for active work.
 No paid work occurs inside the attestation transaction.
 
 The shared path applies to the triggering attestation's revision. Older pending
-revisions, existing queued requests, manual searches, and explicit refreshes retain
-their established target-specific processing and authority. This bounds the initial
-change and does not expand a newly created Endeavor's historical search scope.
+revisions and explicit searches retain their target-specific processing and authority.
+A later attestation skips older shared revisions whose automatic attempt failed
+permanently and still lacks published coverage. Verified retained coverage is carried
+forward. The skipped revision stays outside the edition's coverage, and officers can
+explicitly search it with cost acknowledgment. Corrected revisions have new identities.
 
 Each source batch returns exactly one complete item/outcome coverage record for every
 target. A separate shared verifier checks every target against the complete supplied
-source, including negative matches. Structural checks reject missing/duplicate targets,
-invalid citations, ambiguity, lost outcomes, or missing primary links. A failed batch
-gets at most one repair pair; unresolved failure publishes none of that batch.
-There is no cheaper preliminary filter or silent target-specific paid fallback.
+source, including negative matches. An explicit ambiguous match withholds that
+Endeavor's update and records its source items. The shared verifier checks every clear
+target against the complete source and keeps the identity catalog available. An
+all-ambiguous batch makes no verifier call. Explicit ambiguity alone never prompts
+another full-batch generation. Other structural or verification failures still receive
+at most one repair. There is no automatic paid fallback.
 
 ## Sharing, interruption, and recovery
 
@@ -75,10 +81,15 @@ attestations to use sharing; the shared switch alone does not enable processing.
 do not start work. Inspect run manifests and reuse provenance to distinguish shared
 attestations from older or explicitly refreshed work.
 
-Offline fixtures must prove one shared pair across multiple histories, completed and
-untagged matches, no-match verification, source-reader provenance, unchanged official
+The officer history page uses the existing 1919 search card. On a completed Endeavor,
+plain body text explains how to reopen it before searching. Saved history and technical
+details remain accessible from the same page. Use the existing type and spacing.
+
+Offline fixtures must prove one shared pair across multiple histories, exclusion of
+completed work, untagged matches, no-match verification, source-reader provenance, unchanged official
 records, correction replacement, stale authority, concurrent producers, recovery after
-extraction, permanent failure fan-out, and no next-day budget replay. Existing tests
+extraction, target-scoped ambiguity, permanent failure fan-out, and no paid replay of
+blocked revisions at the next attestation. Existing tests
 remain useful for manual searches and publication. Synthetic provider fixtures establish
 mechanics, not actual model recall. Paid qualification must independently inspect source
 facts, annual-identity ambiguity, mixed reports, corrections, negative coverage, and

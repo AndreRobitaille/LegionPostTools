@@ -41,8 +41,9 @@ an older overview visible with its coverage date and an unsearched-minutes notic
 
 ## Automatic processing
 
-One durable run updates one Endeavor from its selected member-visible minutes, including
-unlinked reports and completed Endeavors. Automatic work selects recorded attestation
+One durable run updates one active Endeavor from its selected member-visible minutes,
+including unlinked reports. Completed Endeavors keep their saved history and are
+excluded from paid searches. Automatic work selects recorded attestation
 revisions and retains published history; an explicit full search selects the archive.
 Discovery runs in whole-item batches and uses
 the other Endeavor names/descriptions to distinguish similarly named work. Every source
@@ -52,7 +53,7 @@ verified facts and original passages, then verified before automatic publication
 
 Automatic paid runs require a recorded attestation request or an explicit officer/operator
 request. Attestation records one append-only `attestation_requested` history event per
-currently non-withdrawn Endeavor in its own transaction, including completed Endeavors.
+active, non-withdrawn Endeavor in its own transaction.
 The event binds the exact revision and catalog/guidance context. After commit, refresh
 jobs carry its ID. Both membership and PEC minutes qualify, including correction
 attestation directly into `membership_approved`. No new meeting-body filter is applied.
@@ -64,13 +65,14 @@ explicit refresh. Automatic runs check only revisions named by that Endeavor's a
 journal within the run's source snapshot, retaining already published source-current history.
 They do not search older unprocessed minutes, even for a new Endeavor. Overlapping requests
 are covered together. A full historical search requires explicit **Search past minutes** with a
-cost acknowledgment. One attestation can still process multiple Endeavors; this is not
-shared discovery or a dollar-cost guarantee. Sources remain `member_revision`
+cost acknowledgment. One attestation can still process multiple Endeavors and shared
+discovery does not guarantee a dollar cost. Sources remain `member_revision`
 only, including the last attested copy while corrections are open.
 
 Each stage has at most one repair cycle. Unknown citations, missing required facts,
-ambiguous matches, incomplete responses, budget limits, or failed verification prevent
-publication. Original decisions render deterministically. No routine human review queue
+incomplete responses, budget limits, or failed verification prevent publication.
+Explicit shared ambiguity holds the affected target without a full-batch repair.
+Original decisions render deterministically. No routine human review queue
 exists. These checks reduce error; neither a valid JSON response nor an AI verifier proves
 perfect semantic completeness. Offline tests verify mechanics, not live model quality.
 
@@ -91,7 +93,9 @@ Default new work uses two extraction/check calls per target/revision
 and two writing/check calls per changed history, before any repair. Shared discovery
 uses one extraction/check pair per whole-item source batch across the frozen target
 group. Consumers record the producer result's provenance without duplicate token charges.
-Manual searches and older pending revisions retain the target-specific path.
+Manual searches and older pending revisions retain the target-specific path. Older
+shared revisions with a permanent failure stay out of automatic discovery while they
+lack retained coverage.
 
 A meeting-specific manual refresh revisits that revision and the overview, retaining other
 unchanged published accounts without searching any other unprocessed minutes. Edition
@@ -212,7 +216,9 @@ must explain the cost and obtain that acknowledgment before submitting it. New E
 that have never been discussed need no historical search; future attestations update them.
 Refresh optionally names `meeting_id` to revisit only that record and the overview. Other
 unchanged dated accounts are retained. Omit it to explicitly revisit all records for this
-Endeavor. Run responses include `reuses` with provenance; `steps` describe paid attempts.
+Endeavor. Run responses include `reuses` with provenance and `steps` for paid attempts.
+For shared ambiguity, `ambiguity` identifies the unresolved revision, item keys, and
+the shared result when available.
 Bearer writes use the existing idempotency header and retain delegated provenance.
 
 Management GET also returns `history_status` (one of `no_minutes`, `not_generated`,

@@ -5,14 +5,18 @@
 
 <div class="history-management">
   <section class="card">
-    <div class="card-head"><span class="card-head-label">Search past minutes</span></div>
+    <div class="card-head"><span class="card-head-label"><%= @endeavor.completed? ? "History searches" : "Search past minutes" %></span></div>
     <div class="card-body">
-      <div class="history-search-intro">
-        <p>Has the Post discussed this Endeavor before? Search older minutes to add those discussions.</p>
-        <p>New work needs no search. Future minutes add updates automatically.</p>
-      </div>
-      <% unless EndeavorHistory::Config.enabled? %><p class="history-note">History searches are currently turned off.</p><% end %>
-      <% if @endeavor.history_withdrawn? %>
+      <% if @endeavor.completed? %>
+        <p><%= endeavor_history_error("completed") %></p>
+      <% else %>
+        <div class="history-search-intro">
+          <p>Has the Post discussed this Endeavor before? Search older minutes to add those discussions.</p>
+          <p>New work needs no search. Future minutes add updates automatically.</p>
+        </div>
+        <% unless EndeavorHistory::Config.enabled? %><p class="history-note">History searches are currently turned off.</p><% end %>
+      <% end %>
+      <% if @endeavor.active? && @endeavor.history_withdrawn? %>
         <p class="history-note">History is hidden and future updates are paused.</p>
         <%= form_with url: admin_endeavor_history_path(@endeavor), class: "stacked-form" do |form| %>
           <%= hidden_field_tag :operation, "resume" %>
@@ -20,7 +24,7 @@
           <%= render "cost_confirmation" %>
           <%= form.submit "Resume and search", class: "btn-primary", disabled: !EndeavorHistory::Config.enabled? %>
         <% end %>
-      <% else %>
+      <% elsif @endeavor.active? %>
         <%= form_with url: admin_endeavor_history_path(@endeavor), class: "stacked-form" do |form| %>
           <%= hidden_field_tag :operation, "refresh" %>
           <div class="fl">
@@ -78,7 +82,7 @@
             <p><strong><%= step["stage"].humanize %></strong> · <%= step["model"] || run.manifest.dig("configuration", "model") %> · <%= step["reasoning"] %> reasoning</p>
             <% if step.dig("data", "issues").present? %><ul><% step["data"]["issues"].each do |issue| %><li><%= issue["message"] %></li><% end %></ul><% end %>
           <% end %>
-          <details class="history-source"><summary>Inspect source manifest and results</summary><pre class="history-json"><%= JSON.pretty_generate({ manifest: run.manifest, steps: run.steps }) %></pre></details>
+          <details class="history-source"><summary>Inspect source manifest and results</summary><pre class="history-json"><%= JSON.pretty_generate({ manifest: run.manifest, steps: run.steps, ambiguity: run.discovery_ambiguity&.metadata }.compact) %></pre></details>
         </details>
       <% end %>
     </details>
