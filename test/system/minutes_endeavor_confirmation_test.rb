@@ -120,8 +120,10 @@ class MinutesEndeavorConfirmationTest < ApplicationSystemTestCase
       pasted_text: "The Post agreed to organize a breakfast and recruit volunteers.\nThe members discussed continuing building repair work.").call
     rows = [ proposal_attributes(@item, existing ? @existing.id : nil) ]
     rows << proposal_attributes(other_item, nil) if other_item
-    result = MinutesDraftProviders::Result.new(data: { "suggestions" => rows }, provider_response_id: "synthetic",
-      provider_request_id: "synthetic", model: "synthetic-offline", input_tokens: 0, output_tokens: 0, reasoning_tokens: 0, total_tokens: 0)
+    result = MinutesDraftProviders::Result.new(data: { "suggestions" => rows }, run_attributes: {
+      provider_response_id: "synthetic", provider_request_id: "synthetic", provider_status: "completed",
+      model: "synthetic-offline", input_tokens: 0, output_tokens: 0, reasoning_tokens: 0, total_tokens: 0
+    })
     MinutesDrafting::Generate.call(minutes: @minutes, requester: @user, provider: FakeProvider.new(result))
   end
 

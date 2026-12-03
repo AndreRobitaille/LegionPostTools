@@ -1,11 +1,10 @@
 module MinutesDraftProviders
   class Error < StandardError
-    attr_reader :category, :request_id, :response_id
+    attr_reader :category, :run_attributes
 
-    def initialize(category:, request_id: nil, response_id: nil, retryable: false)
+    def initialize(category:, request_id: nil, run_attributes: {}, retryable: false)
       @category = category
-      @request_id = request_id
-      @response_id = response_id
+      @run_attributes = { provider_request_id: request_id }.compact.merge(run_attributes)
       @retryable = retryable
       super("Minutes drafting provider failed: #{category}")
     end

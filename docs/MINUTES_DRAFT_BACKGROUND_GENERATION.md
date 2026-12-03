@@ -54,6 +54,85 @@ keep the submission and manual-workspace actions together. Critique the rendered
   not promise exactly-once provider execution, automatic crash recovery, or known cost
   when provider usage is unavailable. A deliberate user retry remains a new attempt.
 
+## Attempt accounting
+
+Save the reported model, safe provider status and terminal reason, request and
+response IDs, and token counts on the existing draft run. Save terminal metadata
+before validating suggestions, so a rejected response still contributes its usage.
+The provider reason is a recognized code. The run's failure category describes
+what happened in the app, including refusal and local validation errors. Keep all
+source text, partial output, and provider error messages outside the run metadata.
+
+Count each run once. A repeated job uses the recorded response ID while the run is
+active and leaves terminal runs alone. A deliberate retry has its own usage and
+links to the original run. Keep every unreported token count null. Reasoning tokens
+are part of output, while cached-input and cache-write tokens describe input.
+The existing permission-filtered Jobs API returns the safe metadata for diagnosis.
+
+### Read-only usage baseline
+
+Run this query in `psql` against an authorized database. It emits aggregate metadata
+only. The minutes rows count draft runs, including queue failures and lost submissions.
+The Endeavor rows count recorded provider steps, with the parent run's outcome.
+Reused Endeavor results are excluded, including legacy reuse markers in the steps.
+Reserved Endeavor amounts are
+estimates and are excluded from reported usage. `unknown_total_attempts` counts missing
+provider totals, including those reservations. Each sum stays null if no attempt in
+that group reported the category. The sums measure provider-reported tokens and do
+not establish billed charges or show prior usage the app already dropped.
+
+```sql
+BEGIN READ ONLY;
+
+WITH attempts AS (
+  SELECT 'minutes_draft' AS workflow, 'generation' AS stage, model, status AS outcome,
+         retry_of_id IS NOT NULL AS retry,
+         input_tokens, output_tokens, reasoning_tokens, cached_input_tokens,
+         cache_write_tokens, total_tokens
+  FROM minutes_draft_runs
+
+  UNION ALL
+
+  SELECT 'endeavor_history', step->>'stage', step->>'model', run.status,
+         EXISTS (
+           SELECT 1 FROM endeavor_history_events AS event
+           WHERE event.endeavor_history_run_id = run.id AND event.action = 'requested'
+             AND event.metadata->>'retry_of_id' IS NOT NULL
+         ),
+         CASE WHEN usage_reported THEN (step->>'input_tokens')::bigint END,
+         CASE WHEN usage_reported THEN (step->>'output_tokens')::bigint END,
+         CASE WHEN usage_reported THEN (step->>'reasoning_tokens')::bigint END,
+         CASE WHEN usage_reported THEN (step->>'cached_input_tokens')::bigint END,
+         CASE WHEN usage_reported THEN (step->>'cache_write_tokens')::bigint END,
+         CASE WHEN usage_reported THEN (step->>'total_tokens')::bigint END
+  FROM endeavor_history_runs AS run
+  CROSS JOIN LATERAL jsonb_array_elements(run.steps) AS stages(step)
+  CROSS JOIN LATERAL (SELECT step->>'reserved' IS DISTINCT FROM 'true' AS usage_reported) AS usage
+  WHERE step->>'reused' IS DISTINCT FROM 'true'
+)
+SELECT workflow, stage, model, outcome, retry,
+       count(*) AS attempts,
+       count(*) FILTER (WHERE total_tokens IS NULL) AS unknown_total_attempts,
+       sum(input_tokens) AS input_tokens,
+       sum(output_tokens) AS output_tokens,
+       sum(reasoning_tokens) AS reasoning_tokens,
+       sum(cached_input_tokens) AS cached_input_tokens,
+       sum(cache_write_tokens) AS cache_write_tokens,
+       sum(total_tokens) AS total_tokens
+FROM attempts
+GROUP BY workflow, stage, model, outcome, retry
+ORDER BY workflow, stage, model, outcome, retry;
+
+COMMIT;
+```
+
+The December 3 development snapshot contained nine successful drafts with 370,267
+reported total tokens and five failed drafts with unknown totals. It also contained
+347 recorded Endeavor History provider steps across discovery, verification, and
+composition, including retries. This is a baseline of stored usage across the
+snapshot's history. It predates the failed-draft accounting change and does not
+estimate a monthly bill.
+
 ## Privacy and validation
 
 OpenAI background responses can use `store: false`, but temporary response storage

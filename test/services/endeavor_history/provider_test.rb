@@ -74,4 +74,21 @@ class EndeavorHistoryProviderTest < ActiveSupport::TestCase
   ensure
     keys.each { |key| ENV[key] = previous[key] }
   end
+
+  test "Post 165 qualifies Sol for shared extraction and leaves full-source discovery on Astra" do
+    deployment_env = YAML.safe_load_file(Rails.root.join("config/deploy.yml")).dig("env", "clear")
+    settings = deployment_env.select { |name| name.start_with?("OPENAI_ENDEAVOR_") }
+    previous = ENV.to_h.slice(*settings.keys)
+    ENV.update(settings)
+
+    assert_equal "gpt-6.2-sol", EndeavorHistory::Config.model("shared_discovery")
+    assert_equal "high", EndeavorHistory::Config.reasoning("shared_discovery")
+    assert_equal "gpt-6-astra", EndeavorHistory::Config.model("verify_shared_discovery")
+    assert_equal "high", EndeavorHistory::Config.reasoning("verify_shared_discovery")
+    assert_equal "gpt-6-astra", EndeavorHistory::Config.model("discovery")
+    assert_equal "gpt-6.1-sol", EndeavorHistory::Config.model("summary")
+    assert_equal "gpt-6.2-sol", EndeavorHistory::Config.signature.dig("models", "shared_discovery")
+  ensure
+    settings&.each_key { |key| ENV[key] = previous[key] }
+  end
 end

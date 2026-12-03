@@ -31,9 +31,9 @@ class OpenaiSdkContractTest < ActiveSupport::TestCase
 
     result = provider.retrieve(response_id: pending.provider_response_id)
     assert_equal({ "suggestions" => [] }, result.data)
-    assert_equal "req_offline", result.provider_request_id
-    assert_equal 30, result.total_tokens
-    assert_equal 15, result.reasoning_tokens
+    assert_equal "req_offline", result.run_attributes[:provider_request_id]
+    assert_equal 30, result.run_attributes[:total_tokens]
+    assert_equal 15, result.run_attributes[:reasoning_tokens]
 
     provider.cancel(response_id: pending.provider_response_id)
     assert_equal %i[post get post], transport.requests.map(&:method)
@@ -53,8 +53,8 @@ class OpenaiSdkContractTest < ActiveSupport::TestCase
     end
 
     assert_equal "invalid_output", error.category
-    assert_equal "resp_offline", error.response_id
-    assert_equal "req_offline", error.request_id
+    assert_equal "resp_offline", error.run_attributes[:provider_response_id]
+    assert_equal "req_offline", error.run_attributes[:provider_request_id]
   end
 
   test "Endeavor accounting reads usage from SDK response models" do
@@ -77,7 +77,8 @@ class OpenaiSdkContractTest < ActiveSupport::TestCase
 
   test "shared discovery serializes complete target schema and independent verification through the SDK" do
     %w[shared_discovery verify_shared_discovery].each do |stage|
-      transport = OfflineTransport.new(response(text: '{"valid":true,"issues":[]}'))
+      output = stage == "shared_discovery" ? { "endeavors" => [] } : { "valid" => true, "issues" => [] }
+      transport = OfflineTransport.new(response(text: JSON.generate(output)))
       schema = stage == "shared_discovery" ? EndeavorHistory::Schemas.shared_discovery : EndeavorHistory::Schemas.verification
       EndeavorHistory::Provider.new(client: client(transport)).call(stage: stage,
         input: { endeavors: [ { id: 1, title: "Synthetic project" } ], source: { items: [] } }, schema: schema)
@@ -86,7 +87,7 @@ class OpenaiSdkContractTest < ActiveSupport::TestCase
       assert_equal "high", body.dig("reasoning", "effort")
       assert_equal({ "mode" => "explicit" }, body["prompt_cache_options"])
       assert_equal true, body.dig("text", "format", "strict")
-      assert_equal JSON.parse(schema.to_json), body.dig("text", "format", "schema")
+      assert_equal JSON.parse(EndeavorHistory::Schemas.provider_schema(stage, schema).to_json), body.dig("text", "format", "schema")
       assert_includes body["instructions"], "EVERY"
       assert_equal [ 1 ], JSON.parse(body["input"])["endeavors"].pluck("id")
     end

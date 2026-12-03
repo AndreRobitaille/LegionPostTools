@@ -326,7 +326,8 @@ class ApiMinutesDraftApiTest < ActionDispatch::IntegrationTest
 
   test "failed runs retry as linked attempts and discard or restore without deletion" do
     failed = prepared_run
-    failed.update!(status: "failed", error_category: "timeout", completed_at: Time.current)
+    failed.update!(status: "failed", error_category: "incomplete", provider_status: "incomplete",
+      provider_response_id: "resp_original", total_tokens: 1_200, completed_at: Time.current)
 
     assert_enqueued_with(job: MinutesDraftGenerationJob) do
       post "/api/meetings/#{@meeting.id}/minutes/draft_runs/#{failed.id}/retry", as: :json
@@ -335,7 +336,10 @@ class ApiMinutesDraftApiTest < ActionDispatch::IntegrationTest
     retry_run = @minutes.draft_runs.find(response.parsed_body.dig("draft_run", "id"))
     assert_equal failed, retry_run.retry_of
     assert_equal "pending", retry_run.status
-    assert failed.reload.persisted?
+    assert_nil retry_run.total_tokens
+    assert_nil retry_run.provider_response_id
+    assert_equal 1_200, failed.reload.total_tokens
+    assert_equal "resp_original", failed.provider_response_id
 
     patch "/api/meetings/#{@meeting.id}/minutes/draft_runs/#{failed.id}/discard", as: :json
     assert_response :success
@@ -349,15 +353,28 @@ class ApiMinutesDraftApiTest < ActionDispatch::IntegrationTest
 
   test "jobs API exposes safe queue and run summaries" do
     failed = prepared_run
-    failed.update!(status: "failed", error_category: "provider_error", completed_at: Time.current)
+    accounting = {
+      provider_status: "incomplete", provider_terminal_reason: "max_output_tokens",
+      provider_response_id: "resp_failed", provider_request_id: "req_failed", input_tokens: 1_000,
+      output_tokens: 200, reasoning_tokens: 60, cached_input_tokens: 80, cache_write_tokens: nil, total_tokens: 1_200
+    }
+    failed.update!(status: "failed", error_category: "incomplete", completed_at: Time.current, **accounting)
 
     get "/api/jobs", params: { filter: "attention" }, as: :json
 
     assert_response :success
     assert response.parsed_body["queue"].key?("worker_available")
-    assert_equal failed.id, response.parsed_body.dig("minutes_draft_runs", 0, "id")
+    summary = response.parsed_body.fetch("minutes_draft_runs").sole
+    assert_equal failed.id, summary.fetch("id")
+    assert_equal "incomplete", summary.fetch("error_category")
+    assert_equal accounting.stringify_keys, summary.slice(*accounting.keys.map(&:to_s))
     assert_equal 1, response.parsed_body["attention_count"]
     assert_not_includes response.body, @transcript.source_text
+
+    sign_in_as(create_user("Agenda manager", "manage_agendas"))
+    get "/api/jobs", params: { filter: "attention" }, as: :json
+    assert_response :success
+    assert_empty response.parsed_body.fetch("minutes_draft_runs")
   end
 
   test "rejected enqueue exposes a safe persisted initial failure and later retry" do

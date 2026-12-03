@@ -1,6 +1,6 @@
 module EndeavorHistory
   module Prompt
-    VERSION = "endeavor-incremental-3".freeze
+    VERSION = "endeavor-incremental-5".freeze
     COMMON = <<~TEXT.freeze
       You produce source-backed history for members of an American Legion post.
       Complete this unattended task in the required JSON schema. Do not ask questions or request approval.
@@ -30,13 +30,18 @@ module EndeavorHistory
       A relevant financial motion also makes its supporting financial context relevant: retain the stated
       balance, interest, maturity date, automatic rollover date and chosen term for that decision, even when
       that supporting paragraph does not repeat the Endeavor's name. Do not include unrelated account balances.
-      For EVERY supplied outcome, return exactly one outcome assessment (relevant true/false and a reason).
-      Every relevant outcome must support at least one fact. Do not omit defeated, withdrawn, deferred, or
-      superseded proposals; their dispositions are part of the history. An ambiguous identity must be marked
-      ambiguous rather than guessed. Facts for no_match/ambiguous entries must be empty. Explain ambiguity in reason.
+      For a no_match entry, give outcome_ids listing EVERY supplied outcome exactly once. All those outcomes are
+      negative decisions for this target. For a related entry, give one outcomes assessment per supplied outcome,
+      with its source_id and relevant true or false. Every relevant outcome must support at least one fact.
+      Do not omit defeated, withdrawn, deferred, or superseded proposals; their dispositions are part of the history.
+      For an ambiguous entry, explain the ambiguity in reason and list all outcome_ids. Do not guess or report facts
+      for an ambiguous identity.
     TEXT
     SUMMARY = <<~TEXT.freeze
       Produce a short overview across all supplied meetings and a focused account for EACH supplied meeting.
+      The passages are the evidence cited by the verified facts. The meeting headings and item titles provide context.
+      Describe an older unresolved matter as of its source meeting. The selected passages do not establish whether a later
+      meeting discussed it. State a later update or explicit lack of one only when a verified fact supports that statement.
       Lead the overview with the latest recorded position: what is settled, still uncertain, or waiting on someone
       as of the newest source meeting. Follow with earlier context only where useful. Do not start by retelling
       the oldest meeting. Keep later reports attributed; do not invent current-day status or causation.
@@ -65,6 +70,8 @@ module EndeavorHistory
       its confidence or explanations. Find missed relevant passages, false matches, omitted facts, inaccurate
       paraphrases, wrong outcomes, lost qualifiers, and unsupported dates/amounts/identity. Check every source item,
       including ones classified no_match, and every outcome. Guidance is not evidence. A material ambiguity fails.
+      A no_match entry declares every outcome in its outcome_ids irrelevant to this target. Check the list and each
+      decision against all original passages. A related entry explicitly gives relevance for each outcome.
       Inspect title units as well as body units. A procedural-looking heading does not justify skipping its facts.
       For a relevant financial motion, explicitly check that its supporting balance, interest, maturity,
       automatic rollover date and term survive. The motion alone is incomplete when those details are supplied.
@@ -73,6 +80,9 @@ module EndeavorHistory
     TEXT
     VERIFY_SUMMARY = <<~TEXT.freeze
       Audit every candidate claim, meeting headline, and decision title against the original passages and verified facts.
+      The supplied passages are the source units cited by those facts. Check older facts as well as the new dated accounts.
+      Flag any claim that an older matter remained pending or was absent from later minutes when the selected source
+      establishes only its earlier status. An absence from the supplied excerpts is not evidence of silence at the meeting.
       Require the overview to lead with the latest recorded position, followed by any useful older context.
       A headline or short title must not omit a qualifier that changes its meaning or suggest an unsupported outcome. Check ALL required facts survive
       the meeting summaries with qualifications intact. Check chronology, numerical statements, names, dates,
@@ -91,6 +101,8 @@ module EndeavorHistory
       Check incidental, untagged, and multi-Endeavor reports about the supplied targets.
       Use other catalog identities as context. Do not generate entries for them.
       Keep similar annual identities separate. No target may borrow another target's guidance or facts.
+      A localized repair supplies only the targets and items under review. Re-extract those supplied items
+      from their evidence and address the verification findings. Keep exact item and outcome coverage.
     TEXT
     SHARED_DISCOVERY_RULES = DISCOVERY.sub("only the target is being analyzed", "each target is analyzed separately").freeze
     SHARED_ASSOCIATION = <<~TEXT.freeze
@@ -112,6 +124,9 @@ module EndeavorHistory
       Do not assume a passage can concern only one Endeavor. Look for omissions across targets and
       mistaken assignments between similar annual identities. Any material failure in any target fails
       this shared candidate. Return one verification report covering the entire candidate.
+      For each material issue, provide all affected locations with the exact endeavor_id and item_key,
+      along with the relevant source_ids in those items. Include all dependent items and targets when known.
+      Use an empty locations array when the issue cannot be isolated to named item/target pairs.
     TEXT
 
     module_function
@@ -123,11 +138,14 @@ module EndeavorHistory
     end
 
     def digest
-      Digest::SHA256.hexdigest([ VERSION, COMMON, DISCOVERY, SUMMARY, VERIFY_DISCOVERY, VERIFY_SUMMARY, Schemas.discovery, Schemas.summary, Schemas.verification ].to_json)
+      Digest::SHA256.hexdigest([ VERSION, COMMON, DISCOVERY, SUMMARY, VERIFY_DISCOVERY, VERIFY_SUMMARY,
+        Schemas.provider_schema("discovery"), Schemas.provider_schema("shared_discovery"),
+        Schemas.provider_schema("verify_shared_discovery"), Schemas.summary, Schemas.verification ].to_json)
     end
 
     def policy_digest(stage)
-      Digest::SHA256.hexdigest([ instructions(stage), instructions("verify_#{stage}"), Schemas.public_send(stage), Schemas.verification ].to_json)
+      verifier = "verify_#{stage}"
+      Digest::SHA256.hexdigest([ instructions(stage), instructions(verifier), Schemas.provider_schema(stage), Schemas.provider_schema(verifier) ].to_json)
     end
   end
 end

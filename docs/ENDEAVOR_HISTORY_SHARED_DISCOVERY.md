@@ -46,6 +46,101 @@ all-ambiguous batch makes no verifier call. Explicit ambiguity alone never promp
 another full-batch generation. Other structural or verification failures still receive
 at most one repair. There is no automatic paid fallback.
 
+## Corrected attestations
+
+A replacement attestation can reuse verified discovery evidence from the most recent
+earlier attested revision of the same minutes. Compare immutable snapshots using
+the stable minutes item key. Include each item's heading, section, primary Endeavor,
+normalized body, and ordered outcomes with their recorded dispositions. Ignore the
+revision prefix when comparing source units. Changes in attendance and formatting
+that leave the discovery source identical require no discovery calls.
+
+Reuse only complete, independently verified positive and negative coverage whose
+normalization and matching context still apply. For a shared batch, choose the same
+correction scope for all targets before dispatching. Include new and changed items
+in new discovery and keep every eligible target in scope. A deleted item's facts
+are removed. A moved outcome changes both of its item records. Use the existing
+bounded full-source check for changed meeting context, headings, reorderings,
+cross-item references, or missing trustworthy prior coverage.
+
+Combine verified new coverage and retained entries, then validate the whole result
+against the replacement source. Rebind retained evidence and citations to the new
+revision. If the material facts and supporting passages still match, retain the
+dated account and overview with their evidence IDs rebound. Compose an updated
+account when facts change. Publish a derived edition through the existing authority
+and stale-source checks. Reopening a draft does not order history work, and adoption
+does not schedule an archive replay.
+
+## Confirmed links on a new attestation
+
+Compare complete discovery with a candidate that extracts a linked item's primary
+Endeavor first and provisionally marks its other targets as having no match. Keep
+untagged items in complete discovery. Give an independent verifier the full source
+and all proposed decisions. A missed secondary association sends the meeting back
+through complete discovery before any summary can use it. Include that fallback
+in the comparison. A confirmed primary link by itself gives no evidence about other
+targets. Keep the existing officer controls and production routing during evaluation.
+
+The offline comparison used three synthetic source items, three targets per item,
+and manually specified supporting units. The verifier in this experiment compares
+the candidate's citations with that reference. Both routes accepted the same four
+histories and retained every tested item/target decision after fallback.
+
+| Report | Full discovery calls | Primary-first calls | Full discovery bytes per accepted history | Primary-first bytes per accepted history |
+| --- | ---: | ---: | ---: | ---: |
+| Linked only | 2 | 2 | 1,917 | 1,684 |
+| Untagged | 2 | 2 | 2,983 | 2,983 |
+| Mixed finance | 2 | 4 | 1,543 | 2,817 |
+
+The bytes include serialized discovery and verification inputs and outputs. Each
+accepted history adds the same writing/checking pair in both routes. The combined
+workload takes 14 calls with complete discovery and 16 with primary-first routing.
+At an illustrative four UTF-8 bytes per token, the Standard GPT-6 Astra input/output
+rates and a common $0.022344 writing/checking cost give $0.03319 per accepted history
+for complete discovery and $0.03508 for primary-first routing, including the mixed
+case fallback. This model omits provider framing and unmeasured reasoning. It does
+not establish billed cost. Keep complete discovery enabled. Reproduce the comparison
+in the test database with
+`CONFIRMED_LINK_REPORT=1 bin/rails test test/services/endeavor_history/confirmed_link_comparison_test.rb`.
+
+## Smaller discovery and composition inputs
+
+In discovery, keep one explicit decision per supplied item and target. Keep a
+checkable assessment for every outcome, including negative assessments. Unrelated
+entries carry no facts and need no narrative rationale. Keep useful reasons for
+ambiguous decisions. The independent verifier still sees all supplied source units
+and the complete set of decisions. Expand accepted compact results into the
+established stored coverage format so existing editions and citations remain readable.
+
+For composition, send every retained verified fact, its source units and item
+headings, meeting dates, and the list of dated accounts to generate. Preserve the
+disposition and context on cited outcomes. Older verified facts stay available to
+the overview even when their dated accounts are reused. Keep the full verified
+evidence in the edition for citations, corrections, and auditing. Measure discovery
+and composition separately on the same synthetic inputs and model profile.
+Prompt version `endeavor-incremental-5` records the changed provider schema and
+composition input on subsequent attempts. A new prompt or schema does not change
+attestation eligibility or schedule existing history for replay.
+
+On the 33-item, three-target fixture, the discovery candidate went from 13,616 to
+6,984 serialized bytes across the same 99 decisions. The complete-source verifier
+input went from 16,164 to 9,532 bytes. On a separate composition fixture, the writing
+input went from 8,687 to 4,785 bytes and its verifier input from 9,610 to 5,708 bytes,
+with one writing call and one verification call. These measurements omit provider
+framing and do not measure reported tokens, repair frequency, or billed cost.
+
+## Repairing a localized verification failure
+
+An independent shared verifier can name an Endeavor, item, and source-unit IDs for
+each material finding. A repair regenerates only the reported targets and source
+items, and replaces only the rejected item/target pairs. Verify the merged candidate
+against the complete original batch before publication. A missing, inconsistent,
+cross-batch, or unlocalized finding uses the existing bounded whole-batch repair.
+An unsuccessful repair holds the work. Keep the advisory lock, provider reservation,
+source and authority checks, and reuse of completed calls for both repair paths.
+The regeneration and full recheck steps record whether repair was localized or
+whole-batch, together with the item and target counts sent on that call.
+
 ## Sharing, interruption, and recovery
 
 A database-unique discovery record identifies organization, group, exact source batch,
@@ -73,7 +168,12 @@ current source snapshot and authority; a reusable result never grants spending a
 the application default remains off. The Post 165 deployment profile enables sharing
 after the bounded evaluation and authorized rollout; other installations must opt in.
 Turning it off stops queued shared work rather than silently multiplying calls through
-the old path. The current model/effort settings apply to the corresponding shared stages.
+the old path. Shared extraction and verification inherit the corresponding discovery
+settings unless `OPENAI_ENDEAVOR_SHARED_DISCOVERY_MODEL`,
+`OPENAI_ENDEAVOR_SHARED_DISCOVERY_REASONING`, `OPENAI_ENDEAVOR_VERIFY_SHARED_DISCOVERY_MODEL`,
+or `OPENAI_ENDEAVOR_VERIFY_SHARED_DISCOVERY_REASONING` overrides them. The Post 165
+profile qualifies GPT-6.2 Sol high for shared extraction with GPT-6 Astra high as its
+verifier. See the [release comparison](ENDEAVOR_MODEL_AND_COST_EVALUATION.md#post-165-release-qualification).
 
 The authorized `GET /api/endeavors/:endeavor_id/history` response reports the configured
 `enabled` and `shared_discovery_enabled` switches separately. Both must be true for new

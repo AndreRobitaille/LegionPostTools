@@ -38,7 +38,7 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
 
   test "uses strict background Responses API output without tools or long term response storage" do
     usage_details = Data.define(:reasoning_tokens).new(75)
-    usage = Data.define(:input_tokens, :output_tokens, :output_tokens_details, :total_tokens).new(900, 125, usage_details, 1_025)
+    usage = Data.define(:input_tokens, :input_tokens_details, :output_tokens, :output_tokens_details, :total_tokens).new(900, nil, 125, usage_details, 1_025)
     response = Data.define(:status, :output_text, :id, :model, :usage, :_request_id).new(
       :completed,
       JSON.generate(suggestions: []),
@@ -66,8 +66,8 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
     assert_equal :json_schema, responses.parameters.dig(:text, :format, :type)
     assert_equal true, responses.parameters.dig(:text, :format, :strict)
     assert_empty responses.parameters.keys & %i[temperature top_p top_logprobs logprobs prompt_cache_retention]
-    assert_equal "req_123", result.provider_request_id
-    assert_equal 75, result.reasoning_tokens
+    assert_equal "req_123", result.run_attributes[:provider_request_id]
+    assert_equal 75, result.run_attributes[:reasoning_tokens]
   end
 
   test "returns durable identifiers while OpenAI is queued or working" do
@@ -97,7 +97,7 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
     end
 
     assert_equal "invalid_output", error.category
-    assert_equal "resp_123", error.response_id
+    assert_equal "resp_123", error.run_attributes[:provider_response_id]
     assert_not error.retryable?
   end
 
@@ -105,8 +105,8 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
     [ response(status: :incomplete), response(output_text: "invalid json"), response(output_text: "") ].each do |value|
       error = assert_raises(MinutesDraftProviders::Error) { draft_with(FakeResponses.new(value)) }
 
-      assert_equal "resp_123", error.response_id
-      assert_equal "req_123", error.request_id
+      assert_equal "resp_123", error.run_attributes[:provider_response_id]
+      assert_equal "req_123", error.run_attributes[:provider_request_id]
       assert_not error.retryable?
     end
   end
@@ -122,7 +122,8 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
 
   test "cancels a known background response" do
     responses = FakeResponses.new(response(status: :cancelled))
-    MinutesDraftProviders::Openai.new(client: FakeClient.new(responses)).cancel(response_id: "resp_123")
+    metadata = MinutesDraftProviders::Openai.new(client: FakeClient.new(responses)).cancel(response_id: "resp_123")
+    assert_equal "cancelled", metadata[:provider_status]
 
     assert_equal [ "resp_123" ], responses.cancelled_ids
     assert_nil responses.parameters
@@ -143,7 +144,7 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
       assert_not_includes error.message, source
       assert_equal category, error.category
       assert_equal retryable, error.retryable?
-      assert_equal "req_failure", error.request_id
+      assert_equal "req_failure", error.run_attributes[:provider_request_id]
     end
   end
 
@@ -174,7 +175,7 @@ class MinutesDraftProviders::OpenaiTest < ActiveSupport::TestCase
   private
 
   def response(status: :completed, id: "resp_123", output_text: JSON.generate(suggestions: []))
-    Data.define(:status, :output_text, :id, :model, :usage, :_request_id).new(status, output_text, id, "gpt-6-astra", nil, "req_123")
+    Data.define(:status, :output_text, :id, :model, :usage, :_request_id, :incomplete_details).new(status, output_text, id, "gpt-6-astra", nil, "req_123", nil)
   end
 
   def draft_with(responses)

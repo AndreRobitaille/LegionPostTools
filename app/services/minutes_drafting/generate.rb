@@ -59,7 +59,7 @@ module MinutesDrafting
           safety_identifier: Digest::SHA256.hexdigest("legion-minutes-user:#{requester.id}")
         )
       end
-      persist_provider_reference!(run, result)
+      persist_provider_metadata!(run, result.run_attributes)
       raise MinutesDraftProviders::Error.new(category: "timeout") if deadline_exceeded?(run)
 
       persist_result!(run, result, source_document) unless result.is_a?(MinutesDraftProviders::Pending)
@@ -67,13 +67,11 @@ module MinutesDrafting
     rescue MinutesDraftProviders::Error => error
       return run if retry_poll?(run, error)
 
-      fail_run!(run, category: error.category,
-        request_id: error.request_id.presence || result&.provider_request_id,
-        response_id: error.response_id.presence || result&.provider_response_id)
+      fail_run!(run, category: error.category, provider_metadata: error.run_attributes)
     rescue MeetingTranscript::SourcePurgedError, ArgumentError
-      fail_run!(run, category: "source_unavailable", request_id: result&.provider_request_id, response_id: result&.provider_response_id)
+      fail_run!(run, category: "source_unavailable")
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, KeyError, TypeError, RangeError
-      fail_run!(run, category: "invalid_output", request_id: result&.provider_request_id, response_id: result&.provider_response_id)
+      fail_run!(run, category: "invalid_output")
     end
 
     private
@@ -125,18 +123,17 @@ module MinutesDrafting
       true
     end
 
-    def persist_provider_reference!(run, result)
+    def persist_provider_metadata!(run, provider_metadata)
       run.with_lock do
-        return unless run.running?
+        return unless run.running? && run.provider_status.nil?
 
-        run.update!(
-          provider_response_id: result.provider_response_id,
-          provider_request_id: result.provider_request_id.presence || run.provider_request_id
-        )
+        run.update!(provider_metadata)
       end
     end
 
     def persist_result!(run, result, source_document)
+      raise TypeError unless result.data.is_a?(Hash)
+
       suggestions = result.data.fetch("suggestions")
       raise TypeError unless suggestions.is_a?(Array)
 
@@ -149,13 +146,6 @@ module MinutesDrafting
           suggestions.each { |attributes| persist_suggestion!(run, attributes, source_document) }
           run.update!(
             status: "succeeded",
-            provider_response_id: result.provider_response_id,
-            provider_request_id: result.provider_request_id,
-            model: result.model,
-            input_tokens: result.input_tokens,
-            output_tokens: result.output_tokens,
-            reasoning_tokens: result.reasoning_tokens,
-            total_tokens: result.total_tokens,
             completed_at: Time.current
           )
         end
@@ -163,6 +153,8 @@ module MinutesDrafting
     end
 
     def persist_suggestion!(run, attributes, source_document)
+      raise TypeError unless attributes.is_a?(Hash)
+
       kind = attributes.fetch("kind")
       target_id = attributes.fetch("target_id")
       start_line = Integer(attributes.fetch("source_start_line"))
@@ -288,23 +280,23 @@ module MinutesDrafting
     end
 
     def cancel_response(run)
-      return unless run&.running? && run.provider_response_id.present?
+      return unless run&.running? && run.provider_response_id.present? && run.provider_status.nil?
 
       provider.cancel(response_id: run.provider_response_id)
     rescue MinutesDraftProviders::Error
       # Cancellation is best effort; preserve the original safe failure and response ID.
     end
 
-    def fail_run!(run, category:, request_id: nil, response_id: nil)
-      cancel_response(run) if category.in?(%w[timeout source_unavailable draft_version_changed])
+    def fail_run!(run, category:, provider_metadata: {})
+      cancellation = cancel_response(run) if category.in?(%w[timeout source_unavailable draft_version_changed])
       run&.with_lock do
         return run unless run.pending? || run.running?
 
+        metadata = run.provider_status.nil? ? provider_metadata.merge(cancellation || {}) : {}
         run.update_columns(
+          **metadata,
           status: "failed",
           error_category: category,
-          provider_request_id: request_id.presence || run.provider_request_id,
-          provider_response_id: response_id.presence || run.provider_response_id,
           completed_at: Time.current,
           updated_at: Time.current
         )
