@@ -99,6 +99,7 @@ module EndeavorHistory
       @endeavor = run.endeavor
       @provider = provider
       @reuse = Reuse.new(run)
+      @correction_sources = {}
     end
 
     def call
@@ -169,9 +170,12 @@ module EndeavorHistory
           return meeting
         end
       end
-      items = document.fetch("items")
-      results = []
       shared = @shared_group && document["revision_id"] == @request["shared_revision_id"]
+      correction = if @request["attestation_request_id"] && !refresh?(document)
+        CorrectionCoverage.for(run: @run, document: document, shared_targets: shared ? @shared_group.fetch("targets") : nil)
+      end
+      items = correction ? correction.source.changed_items : document.fetch("items")
+      results = correction ? correction.retained(@endeavor.id) : []
       # Negative coverage also costs output tokens for every target/item pair.
       # Leave roughly 200 tokens per entry under the configured output ceiling.
       coverage_limit = Config.max_output_tokens / 200
@@ -199,6 +203,15 @@ module EndeavorHistory
           generate_verified("discovery", input, Schemas.discovery) { |data| Validate.discovery!(data, source) }
         end
         results.concat(output.fetch("items"))
+      end
+      if correction
+        by_key = results.index_by { |entry| entry.fetch("key") }
+        results = document.fetch("items").map { |item| by_key.fetch(item.fetch("key")) }
+        Validate.discovery!({ "items" => results }, document.merge("target_endeavor_id" => @endeavor.id))
+        @correction_sources[document.fetch("revision_id")] = correction.source
+        record_reuse("discovery", "edition_id" => correction.edition_id(@endeavor.id),
+          "revision_id" => document.fetch("revision_id"), "prior_revision_id" => correction.source.previous.fetch("revision_id"),
+          "retained_item_count" => results.length - items.length)
       end
       facts = results.flat_map do |entry|
         entry.fetch("facts").each_with_index.map do |fact, index|
@@ -255,21 +268,26 @@ module EndeavorHistory
 
     def compose(meetings)
       previous = previous_edition
-      evidence = previous ? previous.payload.fetch("evidence").index_by { |meeting| meeting["revision_id"] } : {}
-      retained = previous ? previous.payload.fetch("meetings").select do |account|
+      prior_payload = previous&.payload
+      if prior_payload && @correction_sources.present?
+        prior_payload = CorrectionSummary.rebind(prior_payload, meetings, @correction_sources)
+      end
+      evidence = prior_payload ? prior_payload.fetch("evidence").index_by { |meeting| meeting["revision_id"] } : {}
+      retained = prior_payload ? prior_payload.fetch("meetings").select do |account|
         meeting = meetings.find { |entry| entry["revision_id"] == account["revision_id"] }
         old = evidence[account["revision_id"]]
         meeting && old && meeting["sha256"] == old["sha256"] && meeting["facts"] == old["facts"] && !refresh?(meeting)
       end : []
       relevant = ->(entries) { entries.select { |meeting| meeting["facts"].any? }.map { |meeting| meeting.slice("revision_id", "sha256", "facts") } }
-      unchanged = previous && relevant.call(meetings) == relevant.call(previous.payload.fetch("evidence"))
+      unchanged = prior_payload && relevant.call(meetings) == relevant.call(prior_payload.fetch("evidence"))
       if unchanged && !@request["refresh"]
         record_reuse("summary", "edition_id" => previous.id)
-        return previous.payload.slice("overview", "meetings")
+        return prior_payload.slice("overview", "meetings")
       end
       return { "overview" => [], "meetings" => [] } unless meetings.any? { |meeting| meeting["facts"].any? }
       ids = meetings.select { |meeting| meeting["facts"].any? }.pluck("revision_id") - retained.pluck("revision_id")
-      context = { "endeavor" => @run.manifest["endeavor"], "guidance" => @guidance, "meetings" => meetings, "account_revision_ids" => ids }
+      context = { "endeavor" => @run.manifest["endeavor"], "guidance" => @guidance,
+        "meetings" => SummarySource.project(meetings), "account_revision_ids" => ids }
       context["identity_version"] = @run.manifest.slice("guidance_id", "generation")
       context["refresh_id"] = refresh_id if @request["refresh"]
       summary = generate_verified("summary", context, Schemas.summary) { |data| Validate.summary!(data, meetings, account_revision_ids: ids) }
@@ -309,11 +327,22 @@ module EndeavorHistory
         end
       end
       2.times do |attempt|
-        request_input = repair ? input.merge("repair_findings" => repair) : input
+        localized = SharedRepair.plan(input, repair) if stage == "shared_discovery" && repair
+        request_input = if localized
+          localized.request
+        elsif repair
+          input.merge("repair_findings" => repair)
+        else
+          input
+        end
         candidate = invoke(stage, request_input, schema, reuse: reuse)
         begin
+          candidate = localized.merge(candidate, request_input) if localized
           yield candidate
           verification_input = verification_payload(stage, input, candidate)
+          if repair
+            verification_input = verification_input.merge("recheck_after_repair" => localized ? "localized" : "whole_batch")
+          end
           report = invoke("verify_#{stage}", verification_input, Schemas.verification, reuse: reuse)
           allowed = source_ids(input)
           Validate.verification!(report, allowed)
@@ -337,7 +366,7 @@ module EndeavorHistory
 
     def invoke(stage, input, schema, reuse: false)
       ensure_current!
-      serialized = JSON.generate(input)
+      serialized = JSON.generate(Provider.wire_input(stage, input))
       raise Error, "input_limit" if serialized.bytesize > Config.max_input_bytes
       if reuse && (completed = @reuse.completed_call(stage, input))
         prior_run, step = completed
@@ -350,16 +379,23 @@ module EndeavorHistory
         raise Error, "superseded" unless @run.status == "running"
         raise Error, "call_budget" if @run.steps.length >= Config.max_calls
         # Reserve conservatively before making a paid call, including responses lost to timeouts.
-        reserved = serialized.bytesize + Prompt.instructions(stage).bytesize + JSON.generate(schema).bytesize + Config.max_output_tokens
+        reserved = serialized.bytesize + Prompt.instructions(stage).bytesize + JSON.generate(Schemas.provider_schema(stage, schema)).bytesize + Config.max_output_tokens
         used = EndeavorHistoryRun.joins(:endeavor).where(endeavors: { organization_id: @endeavor.organization_id })
           .where(updated_at: Time.current.beginning_of_day..).sum do |run|
             run.steps.sum { |step| step["at"] && Time.iso8601(step["at"]) >= Time.current.beginning_of_day ? step.fetch("total_tokens", 0).to_i : 0 }
           end
         raise Error, "daily_budget" if used + reserved > Config.daily_token_budget
         index = @run.steps.length
-        @run.update!(steps: @run.steps + [ { "stage" => stage, "input_sha256" => Sources.digest(input),
+        step = { "stage" => stage, "input_sha256" => Sources.digest(input),
           "total_tokens" => reserved, "reserved" => true, "at" => Time.current.iso8601, "reasoning" => Config.reasoning(stage),
-          "configuration_sha256" => Sources.digest(Config.stage_signature(stage)), "model" => Config.model(stage) } ], heartbeat_at: Time.current)
+          "configuration_sha256" => Sources.digest(Config.stage_signature(stage)), "model" => Config.model(stage) }
+        repair_scope = input["repair_findings"]&.fetch("scope", "whole_batch") if stage == "shared_discovery"
+        repair_scope = input["recheck_after_repair"] if stage == "verify_shared_discovery"
+        if repair_scope
+          step["repair"] = { "scope" => repair_scope,
+            "items" => input.fetch("source").fetch("items").size, "targets" => input.fetch("endeavors").size }
+        end
+        @run.update!(steps: @run.steps + [ step ], heartbeat_at: Time.current)
       end
       result = @provider.call(stage: stage, input: input, schema: schema)
       @run.with_lock do

@@ -2129,6 +2129,10 @@ CREATE TABLE public.minutes_draft_runs (
     retry_of_id bigint,
     discarded_by_id bigint,
     discarded_at timestamp(6) without time zone,
+    provider_status character varying,
+    provider_terminal_reason character varying,
+    cached_input_tokens integer,
+    cache_write_tokens integer,
     CONSTRAINT minutes_draft_runs_source_line_count_check CHECK ((source_line_count > 0)),
     CONSTRAINT minutes_draft_runs_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('running'::character varying)::text, ('succeeded'::character varying)::text, ('failed'::character varying)::text])))
 );
@@ -8468,6 +8472,7 @@ ALTER TABLE ONLY public.agent_access_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203000000'),
 ('20261105010000'),
 ('20261019030000'),
 ('20261019020000'),

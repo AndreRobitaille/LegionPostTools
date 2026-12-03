@@ -467,9 +467,115 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
     assert_equal "provider_error", run.error_category
     assert_equal "req_safe_source_failure", run.provider_request_id
     assert_nil run.provider_response_id
+    assert_nil run.total_tokens
     assert_equal 1, requests.size
     assert_includes requests.sole.fetch(:input).to_s, source
     assert_empty run.suggestions
+  end
+
+  test "an incomplete poll records usage once even when the job is delivered again" do
+    partial_text = "Synthetic partial draft must stay out of accounting"
+    provider, requests = offline_openai(
+      response_fixture(status: "queued", usage: nil),
+      response_fixture(status: "incomplete", text: partial_text, incomplete_details: { reason: "max_output_tokens" })
+    )
+    run = MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
+    assert_predicate run.reload, :running?
+    assert_nil run.total_tokens
+
+    assert_raises(MinutesDrafting::Generate::DraftFailed) do
+      MinutesDrafting::Generate.call(run: run, provider: provider)
+    end
+
+    run.reload
+    assert_reported_usage(run)
+    assert_equal "failed", run.status
+    assert_equal "incomplete", run.error_category
+    assert_equal "incomplete", run.provider_status
+    assert_equal "max_output_tokens", run.provider_terminal_reason
+    assert_equal "gpt-6-astra-synthetic", run.model
+    assert_equal "resp_offline", run.provider_response_id
+    assert_equal "req_offline_2", run.provider_request_id
+    assert_empty run.suggestions
+    assert_empty @item.reload.body.to_plain_text
+    assert_not_includes run.attributes.to_json, partial_text
+    assert_not_includes run.attributes.to_json, @transcript.source_text
+
+    saved = run.attributes
+    MinutesDrafting::Generate.call(run: run, provider: provider)
+    assert_equal saved, run.reload.attributes
+    assert_equal %i[post get], requests.map(&:method)
+    assert_equal "/v1/responses/resp_offline", URI(requests.last.url.to_s).path
+    assert_equal 1, @minutes.draft_runs.count
+  end
+
+  test "refused and malformed responses retain usage without saving response text" do
+    private_text = "Synthetic output that cannot be staged"
+    refusal = response_fixture(output: [ {
+      type: "message", id: "msg_offline", role: "assistant", status: "completed",
+      content: [ { type: "refusal", refusal: private_text } ]
+    } ])
+
+    [
+      [ "refusal", refusal ],
+      [ "invalid_output", response_fixture(text: private_text) ],
+      [ "invalid_output", response_fixture(text: "null") ],
+      [ "invalid_output", response_fixture.except(:output) ]
+    ].each do |category, fixture|
+      provider, requests = offline_openai(fixture)
+      error = assert_raises(MinutesDrafting::Generate::DraftFailed) do
+        MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
+      end
+
+      run = error.run.reload
+      assert_equal category, run.error_category
+      assert_equal "completed", run.provider_status
+      assert_reported_usage(run)
+      assert_empty run.suggestions
+      assert_not_includes run.attributes.to_json, private_text
+      assert_equal %i[post], requests.map(&:method)
+    end
+  end
+
+  test "a failed response with no usage keeps the safe code and leaves counts unknown" do
+    raw_message = "Synthetic provider error echo #{@transcript.source_text}"
+    provider, = offline_openai(response_fixture(status: "failed", usage: nil,
+      error: { code: "server_error", message: raw_message }))
+
+    error = assert_raises(MinutesDrafting::Generate::DraftFailed) do
+      MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
+    end
+
+    run = error.run.reload
+    assert_equal "failed", run.provider_status
+    assert_equal "server_error", run.provider_terminal_reason
+    assert_equal "resp_offline", run.provider_response_id
+    assert_equal "req_offline_1", run.provider_request_id
+    assert run.slice(:input_tokens, :output_tokens, :reasoning_tokens, :cached_input_tokens, :cache_write_tokens, :total_tokens).values.all?(&:nil?)
+    assert_empty run.suggestions
+    assert_not_includes run.attributes.to_json, raw_message
+  end
+
+  test "an unrecognized terminal reason and unreported token details are omitted" do
+    private_text = "Synthetic unknown provider code with private text"
+    usage = { input_tokens: 10, output_tokens: 20, total_tokens: 30, input_tokens_details: { cached_tokens: 0 } }
+    provider, = offline_openai(response_fixture(status: "incomplete", usage: usage,
+      incomplete_details: { reason: private_text }))
+
+    error = assert_raises(MinutesDrafting::Generate::DraftFailed) do
+      MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
+    end
+
+    run = error.run.reload
+    assert_equal "incomplete", run.error_category
+    assert_equal "incomplete", run.provider_status
+    assert_nil run.provider_terminal_reason
+    assert_equal 30, run.total_tokens
+    assert_equal 0, run.cached_input_tokens
+    assert_nil run.cache_write_tokens
+    assert_nil run.reasoning_tokens
+    assert_empty run.suggestions
+    assert_not_includes run.attributes.to_json, private_text
   end
 
   test "an initial timeout fails once without submitting a replacement generation" do
@@ -482,6 +588,7 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
     assert_equal "timeout", error.run.error_category
     assert_equal 1, provider.submissions
     assert_nil error.run.provider_response_id
+    assert_nil error.run.total_tokens
   end
 
   test "the overall deadline cancels the existing response and retains its provenance" do
@@ -518,6 +625,29 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
     assert_equal "resp_test", run.provider_response_id
     assert_equal "req_submitted", run.provider_request_id
     assert_equal 1, provider.submissions
+    assert_nil run.total_tokens
+  end
+
+  test "expiry records reported usage returned by cancellation of a known response" do
+    provider, requests = offline_openai(
+      response_fixture(status: "queued", usage: nil),
+      response_fixture(status: "cancelled")
+    )
+    run = MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
+
+    travel (MinutesDrafting::Generate::GENERATION_TIMEOUT_SECONDS + 1).seconds do
+      assert_raises(MinutesDrafting::Generate::DraftFailed) do
+        MinutesDrafting::Generate.call(run: run, provider: provider)
+      end
+    end
+
+    assert_equal "timeout", run.reload.error_category
+    assert_equal "cancelled", run.provider_status
+    assert_equal "resp_offline", run.provider_response_id
+    assert_equal "req_offline_2", run.provider_request_id
+    assert_reported_usage(run)
+    assert_empty run.suggestions
+    assert_equal [ "/v1/responses", "/v1/responses/resp_offline/cancel" ], requests.map { URI(_1.url.to_s).path }
   end
 
   test "a poll finishing after the overall deadline fails without staging its result" do
@@ -530,22 +660,34 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
     end
 
     assert_equal "timeout", run.reload.error_category
+    assert_equal "completed", run.provider_status
+    assert_equal 1_200, run.total_tokens
     assert_equal "resp_test", run.provider_response_id
     assert_equal "req_test", run.provider_request_id
     assert_empty run.suggestions
     assert_equal 1, provider.submissions
   end
 
-  test "a completed response rejected by local validation still records its provider identifiers" do
-    result = provider_result([ suggestion("item_summary", -1, body: "Unknown target.") ])
+  test "a completed response rejected by local validation keeps usage and rolls back all suggestions" do
+    suggestions = [
+      suggestion("item_summary", @item.id, body: "Synthetic valid suggestion"),
+      suggestion("item_summary", -1, body: "Unknown target")
+    ]
+    provider, requests = offline_openai(response_fixture(text: JSON.generate(suggestions: suggestions)))
     error = assert_raises(MinutesDrafting::Generate::DraftFailed) do
-      MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: FakeProvider.new(result))
+      MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
     end
 
-    assert_equal "invalid_output", error.run.reload.error_category
-    assert_equal "resp_test", error.run.provider_response_id
-    assert_equal "req_test", error.run.provider_request_id
-    assert_empty error.run.suggestions
+    run = error.run.reload
+    assert_reported_usage(run)
+    assert_equal "invalid_output", run.error_category
+    assert_equal "completed", run.provider_status
+    assert_equal "resp_offline", run.provider_response_id
+    assert_equal "req_offline_1", run.provider_request_id
+    assert_empty run.suggestions
+    assert_empty @item.reload.body.to_plain_text
+    assert_equal "not_recorded", @attendance.reload.status
+    assert_equal %i[post], requests.map(&:method)
   end
 
   test "a delayed submission reply retains and cancels its known response when the deadline has elapsed" do
@@ -557,7 +699,10 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
       delay.call
       reply
     end
-    provider.define_singleton_method(:cancel) { |response_id:| cancellations << response_id }
+    provider.define_singleton_method(:cancel) do |response_id:|
+      cancellations << response_id
+      nil
+    end
 
     error = assert_raises(MinutesDrafting::Generate::DraftFailed) do
       MinutesDrafting::Generate.call(minutes: @minutes, requester: @requester, provider: provider)
@@ -640,6 +785,45 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
 
   private
 
+  OFFLINE_USAGE = {
+    input_tokens: 1_000, output_tokens: 200, total_tokens: 1_200,
+    input_tokens_details: { cached_tokens: 80, cache_write_tokens: 24 },
+    output_tokens_details: { reasoning_tokens: 60 }
+  }.freeze
+
+  def response_fixture(status: "completed", text: nil, usage: OFFLINE_USAGE, **details)
+    output = if text
+      [ { type: "message", id: "msg_offline", role: "assistant", status: status,
+          content: [ { type: "output_text", text: text, annotations: [] } ] } ]
+    else
+      []
+    end
+    {
+      id: "resp_offline", object: "response", created_at: 1_700_000_000, model: "gpt-6-astra-synthetic",
+      status: status, output: output, usage: usage, **details
+    }
+  end
+
+  def assert_reported_usage(run)
+    assert_equal [ 1_000, 200, 60, 80, 24, 1_200 ],
+      run.attributes.values_at("input_tokens", "output_tokens", "reasoning_tokens", "cached_input_tokens", "cache_write_tokens", "total_tokens")
+  end
+
+  def offline_openai(*responses)
+    requests = []
+    transport = Object.new
+    transport.define_singleton_method(:execute) do |request|
+      requests << request
+      response = responses.shift || raise("Unexpected additional OpenAI request")
+      OpenAI::HTTPClient::Response.new(
+        status: 200, headers: { "content-type" => "application/json", "x-request-id" => "req_offline_#{requests.size}" },
+        body: [ JSON.generate(response) ].each
+      )
+    end
+    client = OpenAI::Client.new(api_key: "synthetic-offline-key", log_level: :off, max_retries: 0, http_client: transport)
+    [ MinutesDraftProviders::Openai.new(client: client), requests ]
+  end
+
   def pending_result
     MinutesDraftProviders::Pending.new(provider_response_id: "resp_test", provider_request_id: "req_submitted")
   end
@@ -647,13 +831,10 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
   def provider_result(suggestions)
     MinutesDraftProviders::Result.new(
       data: { "suggestions" => suggestions },
-      provider_response_id: "resp_test",
-      provider_request_id: "req_test",
-      model: "gpt-6-astra",
-      input_tokens: 1_000,
-      output_tokens: 200,
-      reasoning_tokens: 80,
-      total_tokens: 1_200
+      run_attributes: {
+        provider_response_id: "resp_test", provider_request_id: "req_test", provider_status: "completed",
+        model: "gpt-6-astra", input_tokens: 1_000, output_tokens: 200, reasoning_tokens: 80, total_tokens: 1_200
+      }
     )
   end
 

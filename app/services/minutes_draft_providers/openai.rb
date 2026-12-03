@@ -42,47 +42,86 @@ module MinutesDraftProviders
     def retrieve(response_id:)
       with_provider_errors do
         response = client.responses.retrieve(response_id)
-        unless response.id == response_id
-          raise Error.new(category: "invalid_output", request_id: response._request_id, response_id: response_id)
-        end
+        validate_response_id!(response, response_id)
 
         result_for(response)
       end
     end
 
     def cancel(response_id:)
-      with_provider_errors { client.responses.cancel(response_id) }
+      with_provider_errors do
+        response = client.responses.cancel(response_id)
+        validate_response_id!(response, response_id)
+        response_reference(response).merge(response_metadata(response))
+      end
     end
 
     private
 
-    def result_for(response)
-      raise Error.new(category: "invalid_output", request_id: response._request_id) if response.id.blank?
+    def validate_response_id!(response, expected_id)
+      return if response.id == expected_id
 
-      if response.status.in?([ :queued, :in_progress ])
+      raise Error.new(category: "invalid_output", request_id: response._request_id,
+        run_attributes: { provider_response_id: expected_id })
+    end
+
+    def result_for(response)
+      metadata = response_reference(response)
+      status = response.status
+      if response.id.present? && status.in?([ :queued, :in_progress ])
         return Pending.new(provider_response_id: response.id, provider_request_id: response._request_id)
       end
 
-      unless response.status == :completed
-        raise Error.new(category: "incomplete", request_id: response._request_id, response_id: response.id)
-      end
+      metadata.merge!(response_metadata(response))
+      raise Error.new(category: "invalid_output", run_attributes: metadata) if response.id.blank?
+      raise Error.new(category: "incomplete", run_attributes: metadata) unless status == :completed
 
+      Result.new(data: parse_output(response, metadata), run_attributes: metadata)
+    rescue OpenAI::Errors::ConversionError
+      raise Error.new(category: "invalid_output", run_attributes: metadata || {}), cause: nil
+    end
+
+    def parse_output(response, metadata)
       content = response.output_text
-      raise Error.new(category: "refusal", request_id: response._request_id, response_id: response.id) if content.blank?
+      raise Error.new(category: "refusal", run_attributes: metadata) if content.blank?
 
+      JSON.parse(content)
+    rescue JSON::ParserError, NoMethodError
+      # The SDK output helper iterates response and message arrays directly.
+      raise Error.new(category: "invalid_output", run_attributes: metadata), cause: nil
+    end
+
+    def response_reference(response)
+      { provider_response_id: response.id.presence, provider_request_id: response._request_id.presence }.compact
+    end
+
+    def response_metadata(response)
       usage = response.usage
-      Result.new(
-        data: JSON.parse(content),
-        provider_response_id: response.id,
-        provider_request_id: response._request_id,
-        model: response.model.to_s,
+      input_details = usage&.input_tokens_details
+      {
+        provider_status: safe_code(response.status, OpenAI::Responses::ResponseStatus),
+        provider_terminal_reason: terminal_reason(response),
+        model: response.model.to_s.presence,
         input_tokens: usage&.input_tokens,
         output_tokens: usage&.output_tokens,
         reasoning_tokens: usage&.output_tokens_details&.reasoning_tokens,
+        cached_input_tokens: input_details&.cached_tokens,
+        cache_write_tokens: input_details&.cache_write_tokens,
         total_tokens: usage&.total_tokens
-      )
-    rescue JSON::ParserError, OpenAI::Errors::ConversionError
-      raise Error.new(category: "invalid_output", request_id: response._request_id, response_id: response.id)
+      }.compact
+    end
+
+    def terminal_reason(response)
+      case response.status
+      when :incomplete
+        safe_code(response.incomplete_details&.reason, OpenAI::Responses::Response::IncompleteDetails::Reason)
+      when :failed
+        safe_code(response.error&.code, OpenAI::Responses::ResponseError::Code)
+      end
+    end
+
+    def safe_code(value, codes)
+      value.to_s if codes.values.include?(value)
     end
 
     def with_provider_errors

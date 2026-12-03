@@ -1,5 +1,167 @@
 # Endeavor model, reasoning and cost evaluation
 
+## December 3 staged comparison
+
+Use the synthetic Membership and Post Executive Committee reference material to
+compare one stage, model, or reasoning setting at a time. Freeze each case before
+dispatch and retain the source, expected facts, request, and returned model identity
+in the private evaluation ledger. Charge every attempted call against one shared
+ceiling. Rejected responses retain their reported usage and unreported usage keeps
+its full reservation. Include any repair and fallback in accepted-work cost.
+
+Hold GPT-6 Astra/high fixed while comparing shared discovery with GPT-6.2 Sol at
+medium and high and GPT-6.2 Astra/high. Compare verifiers separately on the same
+seeded omission, false match, and wrong disposition. Compare summary writers with
+a fixed checker and give summary verifiers the same candidate. Use a separate
+synthetic transcript for minutes drafting. Inspect the cited source, outcome, and
+other material qualifications before recommending any runtime profile change.
+
+The ledger uses Standard short-context list rates. GPT-6.2 Astra costs $8 input,
+$40 output, and $0.40 cached input per million tokens. GPT-6.2 Sol costs $2 input,
+$10 output, and $0.10 cached input. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)
+
+Run `script/qualify_endeavor_models.rb` with `bin/rails runner` in the test
+environment and use the same private ledger and ceiling for `discovery`,
+`verification`, `summary`, and `minutes`. Set `ENDEAVOR_EVALUATION_AUTHORIZED=1`
+for an authorized run. `ENDEAVOR_EVALUATION_RESUME=1` reuses completed responses for
+the exact recorded request if a trial was interrupted. An unreported in-flight
+request retains its reservation. Supply `LEDGER report` to read the report without
+dispatching a request. The report lists source-unit checks and expected verifier
+rejections. A reviewer still checks entailment, material omissions, and the exact
+meaning of motions, dates, and qualifications.
+
+The short transcript comparison uses the production prompt and schema. It runs
+synchronously with a common output cap in the isolated runner. Background polling,
+the production output cap, and interrupted jobs are covered separately by synthetic
+workflow tests. The synthetic transcript input is identified by a digest in the
+spend ledger. Complete synthetic provider output is available for review in its
+separate private artifact. Partial minutes output and raw provider errors are omitted.
+
+### Shared discovery result
+
+All four extractors used the same synthetic Membership meeting, 13 targets, and
+GPT-6 Astra/high verification. Source review found the expected financial terms,
+qualified dates, defeated and deferred motions, correction, and joint transfer in
+each final candidate. The six negative targets stayed empty. Sol medium needed a
+localized repair after verification found the missing $900 in the Scholarship
+Program entry. The full recheck accepted the repaired candidate.
+
+| Extractor | Completed calls | Repairs | Reported cost for one accepted batch | Observed seconds |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-6 Astra high | 2 | 0 | $0.42885 | 95.02 |
+| GPT-6.2 Sol medium | 4 | 1 | $0.25261 | 87.14 |
+| GPT-6.2 Sol high | 2 | 0 | $0.15656 | 83.48 |
+| GPT-6.2 Astra high | 2 | 0 | $0.28540 | 68.86 |
+
+The initial baseline verifier request was interrupted with no reported usage.
+The ledger holds its separate $0.63052 reservation. The resumed trial reused the
+completed extraction. Observed latency counts the completed calls only. GPT-6.2
+Sol high was the lowest-cost accepted candidate on this case and is the first
+profile to carry into broader source review.
+
+### Independent verifier result
+
+The fixed candidate contained an omitted defeated motion, a false association to a
+thank-you letter, and a reversal of a deferred motion's disposition. All three
+discovery verifiers rejected the same candidate and cited each seeded defect. The
+reported costs were $0.10143 for GPT-6 Astra high, $0.07074 for GPT-6.2 Astra high,
+and $0.01771 for GPT-6.2 Sol high. This negative control does not measure how often
+each verifier would reject an otherwise acceptable result.
+
+### Composition qualification
+
+The first comparison used the same verified facts from a Membership meeting and a
+Post Executive Committee meeting and held GPT-6.1 Sol high fixed as checker. All
+three writers retained the five cited facts in their dated accounts. GPT-6.2 Sol
+medium added a claim about the absence of a later roof update. The projected
+passages established only the earlier unresolved status, and the checker accepted
+the unsupported statement. Separately, both checked summary verifiers rejected the
+seeded false approval and exact-price claims. GPT-6.2 Sol also flagged unsupported
+present-tense roof status.
+
+The final prompt requires attributing earlier unresolved matters to their source
+meeting and checking that absence from the excerpts is never used to infer later
+silence. The `summary_recheck` phase reruns the same fixture against that wording.
+
+All three writers preserved the five facts and dated the unresolved roof items to
+the earlier meeting on recheck. The same fixed checker accepted each result on its
+first pass. Both summary verifiers flagged all three seeded problems, including the
+unsupported claim that the roof estimate was still pending.
+
+| Writer with revised prompt | Reported cost for one accepted writing/checking pair |
+| --- | ---: |
+| GPT-6.1 Sol high | $0.02234 |
+| GPT-6.2 Sol high | $0.01617 |
+| GPT-6.2 Sol medium | $0.01458 |
+
+The seeded verification calls cost $0.00716 with GPT-6.1 Sol high and $0.00646
+with GPT-6.2 Sol high. The lower-cost writer is a candidate for a broader comparison.
+
+### Minutes drafting and total evaluation cost
+
+All three completed short runs preserved both attendance statuses, the $240 quote,
+the defeated motion for up to $250, the two-to-six vote, the named mover, and the
+unnamed seconder. They kept the December 17 follow-up and used the expected line
+ranges. The baseline returned HTTP 520 on its first attempt and completed on one
+deliberate retry.
+
+| Draft model at high effort | Reported cost for accepted short draft | Seconds |
+| --- | ---: | ---: |
+| GPT-6 Astra | $0.07470 | 20.86 |
+| GPT-6.2 Astra | $0.06380 | 21.54 |
+| GPT-6.2 Sol | $0.01120 | 9.65 |
+
+GPT-6.2 Sol also retained the early facts and the later hall inspection report in
+a 370-line synthetic transcript. It cited lines 369–370 for the separate adopted
+signage motion, preserved its $75 ceiling, and left the unnamed seconder blank.
+That request cost $0.03004 and took 13.82 seconds. This checks late evidence in
+a longer transcript. It does not qualify the model for every long draft.
+
+Across 35 requests, reported usage estimated **$1.62566**. Two unreported requests
+held **$1.05250** in additional reservations, for **$2.67816** counted against the
+authorized $5 ceiling. The estimates cover discovery and composition comparisons,
+repair, retests after the prompt change, and the minutes probes. Both unknown-cost
+attempts are included in the ledger. Provider billing reconciliation is separate.
+
+GPT-6.2 Sol high led the initial discovery and minutes comparison and advanced to
+the release qualification below. GPT-6.2 Sol medium is the
+leading writer candidate with the revised prompt. The verifier probes support
+testing GPT-6.2 Sol as a checker on a broader mix of acceptable and defective
+candidates before changing the independent check.
+
+### Post 165 release qualification
+
+The follow-up used a synthetic Post Executive Committee transcript and a mixed
+financial report with six Endeavor targets. Both comparisons used high effort.
+Shared discovery retained GPT-6 Astra high as the independent verifier in both arms.
+
+Both drafts preserved the commitment to send the itemized quote by December 18,
+the quote's tax exclusion and expiry, the 8–1 postponement, the 7–2 conditional
+spending decision, and the distinction between a confirmed pledge and interest.
+Both discovery candidates preserved the reserve CD terms, the permit condition on
+$1,100 of circuit spending, the separate postponement of the $1,200 refrigerator
+purchase, and the $900 pledge conditional on matching donations. Both kept the
+completed and tentative anniversary instances distinct and had no newsletter match.
+The independent verifier accepted both candidates on the first pass.
+
+| Workflow | GPT-6.2 Sol high | GPT-6 Astra high |
+| --- | ---: | ---: |
+| Minutes draft | $0.02846 | $0.14088 |
+| Shared discovery including verification | $0.09695 | $0.27213 |
+
+Six follow-up requests added an estimated $0.53842. Across 41 requests, the ledger
+recorded $2.16408 in reported usage and held $1.05250 for two earlier attempts with
+unknown costs, for $3.21658 against the $5 ceiling. Every follow-up request used
+synthetic inputs. Observed quality and cost apply to these fixtures.
+
+The Post 165 deployment uses GPT-6.2 Sol high for new shared extraction and minutes
+suggestions. Shared and complete-source verification use GPT-6 Astra high. Complete-
+source extraction uses GPT-6 Astra high, and account writing and verification use
+GPT-6.1 Sol high. Human review governs minutes suggestions. Model settings are excluded
+from source dependencies, so this change does not request a replay of existing history.
+
+## October evaluation
+
 October 2, 2026. Evaluation was performed locally; this report records comparison
 evidence and estimates rather than a measured monthly production bill. Release
 verification is separate from the evaluation.

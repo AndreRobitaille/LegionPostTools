@@ -28,6 +28,30 @@ module EndeavorHistory
       object(endeavors: array(object(endeavor_id: { type: "integer" }, items: discovery.fetch(:properties).fetch(:items))))
     end
 
+    def provider_schema(stage, schema = nil)
+      case stage
+      when "discovery"
+        object(items: compact_discovery_items)
+      when "shared_discovery"
+        object(endeavors: array(object(endeavor_id: { type: "integer" }, items: compact_discovery_items)))
+      when "verify_shared_discovery"
+        location = object(endeavor_id: { type: "integer" }, item_key: string)
+        object(valid: { type: "boolean" }, issues: array(object(message: string, source_ids: ids, locations: array(location))))
+      else
+        schema || (stage.start_with?("verify_") ? verification : public_send(stage))
+      end
+    end
+
+    def compact_discovery_items
+      facts = discovery.dig(:properties, :items, :items, :properties, :facts)
+      array(anyOf: [
+        object(key: string, relevance: { type: "string", enum: [ "no_match" ] }, outcome_ids: ids),
+        object(key: string, relevance: { type: "string", enum: [ "ambiguous" ] }, reason: string, outcome_ids: ids),
+        object(key: string, relevance: { type: "string", enum: [ "related" ] }, reason: string, facts: facts,
+          outcomes: array(object(source_id: string, relevant: { type: "boolean" })))
+      ])
+    end
+
     def verification
       object(valid: { type: "boolean" }, issues: array(object(message: string, source_ids: ids)))
     end
