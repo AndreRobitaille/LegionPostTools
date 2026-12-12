@@ -141,6 +141,11 @@ class MeetingsControllerTest < ActionDispatch::IntegrationTest
     )
     sign_in_as(@user)
 
+    get meetings_path
+    assert_select ".member-meeting-row", text: /Approved as corrected.*View minutes/m do
+      assert_select "a[href=?]", meeting_minutes_path(meeting)
+    end
+
     get meeting_path(meeting)
     assert_select ".meeting-document-card", text: /Minutes.*Official record.*Approved as corrected.*September Membership/m
 
@@ -178,6 +183,12 @@ class MeetingsControllerTest < ActionDispatch::IntegrationTest
     attendance.update!(person_name: "Working Officer")
     minutes.reload
     minutes.approve_with_confirmation!(confirmation: OfficialActionConfirmation.for_delegated_agent!(minutes:, agent_access_token: commander_token, action: "approve"))
+
+    get meetings_path
+    assert_select ".member-meeting-row", text: /Correction in progress.*last attested copy.*View minutes/m do
+      assert_select "a[href=?]", meeting_minutes_path(meeting)
+    end
+    assert_no_match(/Working meeting title|Working motion text|Thirteen volunteers/, response.body)
 
     get meeting_minutes_path(meeting)
 

@@ -39,6 +39,7 @@
 <section class="agenda-build-section">
   <%= render "shared/section_header",
         label: "Order of business",
+        heading_tag: :h2,
         meta: pluralize(@agenda_sections.size, "section"),
         action: link_to("Add a section", new_admin_meeting_type_agenda_section_path(@meeting_type), class: "sec-head-action") %>
 

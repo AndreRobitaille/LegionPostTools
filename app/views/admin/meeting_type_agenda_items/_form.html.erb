@@ -30,7 +30,7 @@
   </label>
   <p class="form-help">Inactive items stay in this meeting type but are hidden from future agendas.</p>
   <div class="btnrow">
-    <%= form.submit "Save changes", class: "btn-primary" %>
+    <%= document_submit(form, "Save changes") %>
     <%= link_to "Cancel", edit_admin_meeting_type_path(meeting_type), class: "btn-secondary" %>
   </div>
 <% end %>

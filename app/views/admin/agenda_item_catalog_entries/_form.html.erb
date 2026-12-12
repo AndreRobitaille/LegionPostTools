@@ -39,7 +39,7 @@
     </span>
   </label>
   <div class="btnrow">
-    <%= form.submit "Save changes", class: "btn-primary" %>
+    <%= document_submit(form, "Save changes") %>
     <%= link_to "Cancel", admin_agenda_item_catalog_entries_path, class: "btn-secondary" %>
   </div>
 <% end %>

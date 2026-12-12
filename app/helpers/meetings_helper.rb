@@ -31,11 +31,11 @@ module MeetingsHelper
   end
 
   def meeting_record_state(meeting)
-    if internal_minutes_access?
+    if @can_read_minutes
       if meeting.minutes
         return [ minutes_workflow_status(meeting.minutes), "meeting-state--minutes" ]
       end
-      return [ "Transcript ready", "meeting-state--transcript" ] if meeting.transcript
+      return [ "Transcript ready", "meeting-state--transcript" ] if @transcript_meeting_ids.include?(meeting.id)
     end
 
     agenda_record_state(meeting)
@@ -76,11 +76,11 @@ module MeetingsHelper
   end
 
   def admin_meeting_action(meeting)
-    return "Open minutes" if meeting.minutes && internal_minutes_access?
-    return "Begin minutes" if meeting.starts_at <= Time.current && current_user.can?("manage_minutes")
+    return "Open minutes" if @can_read_minutes && meeting.minutes
+    return "Begin minutes" if meeting.starts_at <= Time.current && @can_manage_minutes
 
     agenda = meeting.dated_agenda
-    return current_user.can?("manage_agendas") ? "Prepare agenda" : "Open record" if agenda.nil?
+    return @can_manage_agendas ? "Prepare agenda" : "Open record" if agenda.nil?
     return "Continue agenda" if agenda.draft?
     return "Open published agenda" if agenda.published?
 

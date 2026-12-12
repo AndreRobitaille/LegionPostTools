@@ -5,7 +5,7 @@
   <div class="fl">
     <%= form.label :body, local_assigns.fetch(:body_label, "Document wording") %>
     <p class="fl-help"><%= local_assigns.fetch(:body_help, "Spoken text or meeting content that may appear in the distributed agenda and draft minutes.") %></p>
-    <%= form.rich_text_area :body, attachments: "false" %>
+    <%= document_editor(form, :body) %>
   </div>
 
   <div class="agenda-visibility-controls">
@@ -35,6 +35,6 @@
   <div class="fl">
     <%= form.label :commander_notes, "Commander's script / cues" %>
     <p class="fl-help">This never appears on the member agenda.</p>
-    <%= form.rich_text_area :commander_notes, attachments: "false" %>
+    <%= document_editor(form, :commander_notes) %>
   </div>
 </fieldset>

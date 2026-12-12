@@ -6,15 +6,12 @@ class DashboardController < ApplicationController
 
   def show
     @organization = Organization.first
-    meetings = @organization.meetings.includes(
-      :meeting_body,
-      :meeting_type,
-      :dated_agenda,
-      minutes: { current_revision: :attestation }
-    )
-    @next_meeting = meetings.upcoming.detect { |meeting| CalendarCategories.for(meeting) == "member_meeting" }
+    # Only the two cards need their documents. Don't load the Post's revision history here.
+    meetings = @organization.meetings.includes(:meeting_body, :meeting_type)
+    upcoming = meetings.upcoming.to_a
+    @next_meeting = upcoming.detect { |meeting| CalendarCategories.for(meeting) == "member_meeting" }
     @recent_meeting = meetings.past.detect { |meeting| CalendarCategories.for(meeting) == "member_meeting" }
-    @upcoming_activities = upcoming_activities
+    @upcoming_activities = upcoming_activities(upcoming)
     @pending_passkey_enrollment = pending_passkey_enrollment
     @show_passkey_invite =
       current_user.passkey_credentials.empty? && !session[:passkey_invite_dismissed]
@@ -23,13 +20,12 @@ class DashboardController < ApplicationController
 
   private
 
-  def upcoming_activities
+  def upcoming_activities(meetings)
     today = Time.current.beginning_of_day
     events = @organization.calendar_events.where(cancelled: false)
       .where("COALESCE(ends_at, starts_at) >= ?", today)
-    meetings = @organization.meetings.upcoming.includes(:meeting_body, :meeting_type)
 
-    (events.to_a + meetings.to_a)
+    (events.to_a + meetings)
       .reject { |entry| %w[honor_guard officer_meeting member_meeting].include?(CalendarCategories.for(entry)) }
       .sort_by { |entry| [ entry.starts_at, entry.title.downcase, entry.class.name, entry.id ] }
       .first(3)

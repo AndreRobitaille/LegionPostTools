@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <title><%= members_browser_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,10 +13,12 @@
     <%= csp_meta_tag %>
 
     <%= yield :head %>
-    <%# Lexxy (rich-text editor) first, then app styles so our theme overrides win %>
-    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
+    <%# Keep formatted documents readable without loading the writing tools. %>
+    <%= preload_link_tag "lexxy-variables.css", as: "style" %>
+    <%= stylesheet_link_tag "lexxy-content", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "lexxy-editor", "data-turbo-track": "dynamic" if content_for?(:document_editor) %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
+    <%= page_javascript controller: "account_menu" %>
   </head>
 
   <body class="app-body">

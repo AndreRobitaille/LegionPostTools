@@ -42,9 +42,9 @@
           <%= form_with model: EndeavorUpdate.new, url: endeavor_updates_path(@endeavor), class: "stacked-form" do |form| %>
             <div class="fl">
               <%= form.label :body, "Update" %>
-              <%= form.rich_text_area :body, attachments: "false" %>
+              <%= document_editor(form, :body) %>
             </div>
-            <div class="btnrow"><%= form.submit "Add update", class: "btn-primary" %></div>
+            <div class="btnrow"><%= document_submit(form, "Add update") %></div>
           <% end %>
         </div>
       </details>

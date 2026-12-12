@@ -50,6 +50,25 @@ class Admin::MeetingMinutesControllerTest < ActionDispatch::IntegrationTest
     assert minutes.persisted?
   end
 
+  test "minutes show the transcript summary without loading its text or loading items for a heading edit" do
+    MeetingMinutes.create_from_meeting!(meeting: @meeting)
+    MeetingTranscripts::Create.new(meeting: @meeting, created_by: @manager, pasted_text: "Restricted source words",
+      retention_policy: "delete_after_acceptance").call
+    sign_in_as(@manager)
+
+    assert_no_queries_match(/"meeting_transcripts"\.\*/) { get admin_meeting_minutes_path(@meeting) }
+    assert_response :success
+    assert_select ".minutes-workflow-tool", text: /Restricted source ready.*23 Bytes/m
+    assert_select "a[href='#{admin_meeting_transcript_path(@meeting)}']", text: "Review transcript"
+    assert_not_includes response.body, "Restricted source words"
+
+    assert_no_queries_match(/FROM "(minutes_sections|minutes_items|meeting_transcripts)"/) do
+      get edit_admin_meeting_minutes_path(@meeting)
+    end
+    assert_response :success
+    assert_select "input[name='meeting_minutes[title]'][value=?]", @meeting.title
+  end
+
   test "current Commander and Adjutant duties can read but not edit minutes" do
     MeetingMinutes.create_from_meeting!(meeting: @meeting)
 

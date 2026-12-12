@@ -1,7 +1,7 @@
 <div class="agenda-outline">
   <% commander_copy = local_assigns.fetch(:commander_copy, false) %>
   <% show_summaries = local_assigns.fetch(:show_summaries, true) %>
-  <% dated_agenda.dated_agenda_sections.ordered.each_with_index do |agenda_section, section_index| %>
+  <% dated_agenda.document_sections(commander_copy:).each_with_index do |agenda_section, section_index| %>
     <% items = agenda_section.agenda_items.select(&:active?) %>
 
     <section class="agenda-chapter">

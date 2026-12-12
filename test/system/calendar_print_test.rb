@@ -66,6 +66,8 @@ class CalendarPrintTest < ApplicationSystemTestCase
     assert_selector ".calendar-footer"
     assert_link "Print PDF"
     assert_selector ".calendar-grid-event", text: LONG_TITLE
+    event_name = find(".calendar-grid-event", text: "Color guard exhibition").native.accessible_name
+    assert_match(/Cancelled.*Color guard exhibition.*13:00.*Honor Guard/i, event_name)
     assert_no_selector ".calendar-block-location", text: LONG_LOCATION
     capture_system_screenshot("calendar-screen-month")
     assert_equal "_blank", find_link("Print PDF")["target"]

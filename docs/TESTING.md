@@ -41,6 +41,8 @@ cross-component authority, persistence, response content, and subsequent request
 Use real browser workflows where rendered controls, cookies, Turbo, JavaScript,
 layout, sign-in, or PDF delivery materially affect the outcome. Check desktop and
 narrow widths for changed UI, following the project's visual design requirements.
+For loading or responsiveness changes, compare [page speed and usability](testing/PAGE_SPEED.md)
+on the same synthetic Post before and after the change.
 
 Read existing tests before adding more. Assess assertions, fixtures, helper shortcuts,
 mocked boundaries, and actual runner discovery. Strengthen a useful existing test

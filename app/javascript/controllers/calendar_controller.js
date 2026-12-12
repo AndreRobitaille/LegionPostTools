@@ -5,7 +5,7 @@ export default class extends Controller {
   static values = { display: String }
 
   connect() {
-    this.enhancementTargets.forEach(element => element.hidden = false)
+    this.enhancementTargets.forEach(element => element.inert = false)
     this.applyFilters()
     this.updateDisplay()
   }

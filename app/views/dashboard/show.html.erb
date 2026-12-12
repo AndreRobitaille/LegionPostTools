@@ -3,7 +3,7 @@
 <% end %>
 
 <div class="member-dashboard-grid">
-  <main class="member-dashboard-main">
+  <div class="member-dashboard-main">
     <div class="page-lead member-dashboard-lead">
       <h1 class="page-title">Post meetings</h1>
       <p class="page-sub">What is coming up and the latest meeting record.</p>
@@ -46,7 +46,7 @@
         <%= link_to "View full calendar", calendar_path, class: "member-dashboard-all-meetings" %>
       </section>
     <% end %>
-  </main>
+  </div>
 
   <% if @show_passkey_invite %>
     <aside class="pk-card--sidebar" aria-labelledby="enrollment-heading">

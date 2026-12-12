@@ -83,6 +83,12 @@ class DatedAgenda < ApplicationRecord
     dated_agenda_sections.ordered.first
   end
 
+  def document_sections(commander_copy:)
+    content = [ :rich_text_body ]
+    content.concat(%i[rich_text_commander_notes roll_call_entries]) if commander_copy
+    dated_agenda_sections.preload(agenda_items: content)
+  end
+
   def approve!(user)
     with_lock do
       reload

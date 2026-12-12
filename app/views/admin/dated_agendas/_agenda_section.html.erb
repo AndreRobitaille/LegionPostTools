@@ -10,11 +10,11 @@
       <div class="agenda-section-actions">
         <% if section_number > 1 %>
           <%= button_to "Move up", move_admin_dated_agenda_agenda_section_path(dated_agenda, agenda_section, direction: "up"), method: :patch,
-                class: "section-action section-action--move", aria: { label: "Move #{agenda_section.title} up" } %>
+                class: "section-action section-action--move", aria: { label: "Move up — #{agenda_section.title}" } %>
         <% end %>
         <% if section_number < section_count %>
           <%= button_to "Move down", move_admin_dated_agenda_agenda_section_path(dated_agenda, agenda_section, direction: "down"), method: :patch,
-                class: "section-action section-action--move", aria: { label: "Move #{agenda_section.title} down" } %>
+                class: "section-action section-action--move", aria: { label: "Move down — #{agenda_section.title}" } %>
         <% end %>
         <%= link_to "Rename", edit_admin_dated_agenda_agenda_section_path(dated_agenda, agenda_section), class: "section-action" %>
         <% if agenda_section.agenda_items.empty? && section_count > 1 %>

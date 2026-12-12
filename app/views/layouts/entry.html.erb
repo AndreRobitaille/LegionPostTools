@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <title><%= members_browser_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,10 +10,10 @@
 
     <%= yield :head %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
+    <%= page_javascript controller: "passkey" %>
   </head>
 
   <body>
-    <%= yield %>
+    <main><%= yield %></main>
   </body>
 </html>
