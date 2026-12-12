@@ -12,6 +12,13 @@ ceremonies. Runtime permissions still apply.
 - Carry requested changes through implementation and proportionate verification. Make
   routine, reversible choices using project context; do not stop at a plan or ask again
   for authorization already given in the session.
+- Challenge assumptions, including your own, when the evidence contradicts them.
+  Explain what you found and correct any mistakes in your work.
+- If your chosen approach blocks authorized work, try another approach within scope.
+  Preserve the requested outcome and respect permissions and safeguards.
+- Treat a request to migrate the project or repository to a new AI model as a change
+  to the coding agent by default. Change models used by the Rails application only
+  when the user explicitly includes those workflows.
 - Reviews and diagnoses are read-only unless changes are also requested. Ask only for a
   material unresolved product/architecture decision, missing authority, or an enforced
   permission requirement. Complete independent authorized work first.
@@ -198,7 +205,7 @@ facts. Verify their claims before acting. Local development databases can contai
 member data; use the test database for automated checks and never infer permission to
 reset development data. Simplicity guidance does not waive authorization or audit controls.
 
-- `docs/AGENT_ENVIRONMENT.md` — Astra migration, environment boundaries, and verification.
+- `docs/AGENT_ENVIRONMENT.md` — repository Codex model, separate application AI settings, and past migration checks.
 - `docs/TESTING.md` — independent workflow validation, useful test levels, regression detection, and precise evidence claims.
 - `docs/APPLICATION_MAP.md` — interfaces, stable workflow contracts, discovery, and maintenance evidence.
 
