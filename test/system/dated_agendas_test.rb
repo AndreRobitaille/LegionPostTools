@@ -51,6 +51,7 @@ class DatedAgendasSystemTest < ApplicationSystemTestCase
   test "officer adds a meeting-specific discussion topic at desktop and narrow widths" do
     section = @agenda.dated_agenda_sections.create!(title: "New Business", position: 2)
     visit edit_admin_dated_agenda_path(@agenda)
+    assert page.evaluate_script("customElements.get('lexxy-editor') === undefined")
 
     within ".agenda-section", text: "New Business" do
       assert_text "Add a discussion topic for this meeting"
@@ -84,6 +85,8 @@ class DatedAgendasSystemTest < ApplicationSystemTestCase
     end
 
     item = section.agenda_items.find_by!(title: "Consider a community breakfast")
+    assert_equal "Discuss interest and possible dates.", item.body.to_plain_text
+    assert_equal "Invite ideas before asking for a motion.", item.commander_notes.to_plain_text
     assert_nil item.endeavor_id
     assert_nil item.agenda_item_catalog_entry_id
     assert_nil item.meeting_type_agenda_item_id
@@ -109,6 +112,38 @@ class DatedAgendasSystemTest < ApplicationSystemTestCase
     assert minutes_item.body.blank?, "planned discussion is not a record of what happened"
   ensure
     page.current_window.resize_to(1400, 1400)
+  end
+
+  test "a failed editor download leaves the menu usable and cannot submit a partial edit" do
+    item = @agenda.dated_agenda_items.find_by!(title: "Commander Report")
+    chrome = page.driver.browser
+    chrome.execute_cdp("Network.enable")
+    chrome.execute_cdp("Network.setCacheDisabled", cacheDisabled: true)
+    chrome.execute_cdp("Network.setBlockedURLs", urls: [ "*/assets/lexxy-*.js" ])
+    visit edit_admin_dated_agenda_agenda_item_path(@agenda, item)
+
+    assert_text "The editor couldn’t load. Copy any changes, then reload this page."
+    click_button "Menu"
+    assert_selector "#app-menu-panel"
+    click_button "Menu"
+    fill_in "Title", with: "Unreviewed title"
+    assert_button "Save changes", disabled: true
+    find_field("Title").send_keys(:enter)
+    assert_field "Title", with: "Unreviewed title"
+    assert_equal "Commander Report", item.reload.title
+
+    # A text-only editor doesn't need the separate upload library to recover.
+    chrome.execute_cdp("Network.setBlockedURLs", urls: [ "*/assets/activestorage*.js" ])
+    page.refresh
+    assert_selector "lexxy-editor [contenteditable=true]", text: "Report"
+    assert_no_text "The editor couldn’t load."
+    assert_field "Title", with: "Commander Report"
+    assert_button "Save changes", disabled: false
+    click_button "Menu"
+    assert_link "Meetings"
+  ensure
+    chrome&.execute_cdp("Network.setBlockedURLs", urls: [])
+    chrome&.execute_cdp("Network.setCacheDisabled", cacheDisabled: false)
   end
 
   test "approved agenda hides drag handles and item edit controls" do

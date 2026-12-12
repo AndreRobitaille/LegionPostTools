@@ -15,7 +15,7 @@
   --color-ivory: #FCFAF1;
   --color-legionred: #8C1622;
   --color-ink: #1b222b;
-  --color-muted: #6b7684;
+  --color-muted: #526174;
   --color-green: #3f6b3f;
   --color-bronze: #6e5a2b;
   --color-gold-ink: #7a5f22;
@@ -97,18 +97,18 @@
 .entry-field textarea { resize: vertical; line-height: 1.5; }
 .entry-field select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%236a5320' stroke-width='2'/></svg>"); background-repeat: no-repeat; background-position: right 16px center; padding-right: 40px; }
 /* Meaningful text never drops below the 13px label floor — 12px here failed it. */
-.entry-opt { font-size: 13px; letter-spacing: .04em; font-weight: 600; color: #8a7647; text-transform: none; }
-.entry-help { font-size: 14px; color: #6b7684; margin: 7px 2px 0; line-height: 1.45; }
+.entry-opt { font-size: 13px; letter-spacing: .04em; font-weight: 600; color: var(--color-gold-ink); text-transform: none; }
+.entry-help { font-size: 14px; color: var(--color-muted); margin: 7px 2px 0; line-height: 1.45; }
 .entry-col-wide { max-width: 520px; }
 .entry-row { display: flex; gap: 14px; }
 .entry-row .entry-field { flex: 1; }
 .setup-sec { display: flex; align-items: center; gap: 8px; margin: 26px 0 14px; color: var(--color-navy); font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; border-top: 1px solid #e2d4ab; padding-top: 18px; }
 .setup-sec:first-of-type { border-top: 0; padding-top: 4px; margin-top: 6px; }
 .setup-sec-mark { color: var(--color-gold); font-size: 10px; }
-.setup-sec-note { font-weight: 600; letter-spacing: .02em; text-transform: none; color: #6b7684; font-size: 13px; }
+.setup-sec-note { font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-muted); font-size: 13px; }
 .entry-btn { width: 100%; margin-top: 16px; background: var(--color-navy); color: #fff; border: 0; padding: 16px; border-radius: 6px; font-size: 18px; font-weight: 700; cursor: pointer; }
 .entry-reassure { font-size: 14px; color: #5b6b7e; margin: 14px 2px 0; line-height: 1.55; text-align: center; }
-.entry-orline { display: flex; align-items: center; gap: 12px; color: #7d6c45; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin: 20px 0; }
+.entry-orline { display: flex; align-items: center; gap: 12px; color: var(--color-gold-ink); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin: 20px 0; }
 .entry-orline::before, .entry-orline::after { content: ""; flex: 1; height: 1px; background: #d8caa2; }
 .entry-passkey { width: 100%; background: #fff; border: 1.5px solid var(--color-navy); color: var(--color-navy); padding: 14px; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; }
 .entry-passkey:disabled { opacity: .55; cursor: default; }
@@ -138,7 +138,7 @@
 .app-header { background: var(--color-navy); border-bottom: 3px solid var(--color-gold); }
 .app-header-inner { max-width: 1060px; margin: 0 auto; padding: 9px 20px; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .app-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.app-brand-mark { width: 34px; height: 34px; display: block; }
+.app-brand-mark { flex: none; width: 34px; height: 34px; display: block; }
 .app-brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .app-brand-name { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
 .app-brand-loc { color: var(--color-gold-hi); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
@@ -537,8 +537,9 @@
 .commander-field-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .commander-private-label { flex: 0 0 auto; padding: 4px 7px; color: #274f70; background: #fff; border: 1px solid #a9bfce; border-radius: 3px; font-size: 13px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 
-/* Lexxy rich-text editor, themed to the Legion palette --------------------- */
-:root {
+/* Turbo can append the editor stylesheet after this one. Keep the Post palette
+   more specific than Lexxy's :root defaults in either order. */
+html:root {
   --lexxy-color-accent-dark: var(--color-navy);
   --lexxy-color-accent-medium: var(--color-navy-2);
   --lexxy-color-accent-light: #dbe2ee;
@@ -549,6 +550,9 @@
   --lexxy-radius: 6px;
 }
 .stacked-form lexxy-editor { border-color: #cdbf98; background: #fff; }
+lexxy-editor:defined > .editor-load-status, .editor-load-error, .editor-unavailable .editor-loading { display: none; }
+.editor-load-status { display: block; padding: 16px; color: var(--color-muted); font-size: 16px; }
+.editor-unavailable .editor-load-error { display: block; color: var(--color-legionred); }
 .clear { font-size: 16px; color: var(--color-navy); text-decoration: underline; cursor: pointer; margin-left: auto; align-self: center; background: none; border: 0; padding: 0; font-family: inherit; }
 .sec-head-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
 .sec-head-row .sec-head { flex: 1; margin: 0; }
@@ -1028,7 +1032,6 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 .minutes-endeavor-existing { margin: 18px 0; font-size: 16px; }
 .minutes-endeavor-existing summary { min-height: 44px; cursor: pointer; color: var(--color-navy); font-weight: 700; }
 .minutes-endeavor-existing ul { margin: 10px 0 0; padding-left: 22px; list-style: disc; }
-.minutes-endeavor-actions .minutes-text-action { font-size: 16px; }
 
 /* Dated agenda management --------------------------------------------------
    The record's state and the actions that change it sit in one bounded block,
@@ -1046,7 +1049,7 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 .agenda-meeting-snapshot { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; max-width: var(--w-main); margin: -12px 0 30px; padding: 11px 15px; color: var(--color-muted); background: var(--color-ivory); border: 1px solid var(--rule); border-radius: var(--radius-control); font-size: 14px; }
 .agenda-meeting-snapshot > span { color: var(--color-gold-ink); font-size: 13px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .agenda-meeting-snapshot strong { color: var(--color-ink); font-size: 15px; }
-.agenda-meeting-snapshot a { margin-left: auto; color: var(--color-navy); font-size: 15px; font-weight: 750; }
+.agenda-meeting-snapshot a { margin-left: auto; color: var(--color-navy); font-size: 16px; font-weight: 750; }
 
 /* Whole-record deletion stays visually separate from lifecycle actions. The
    modal's folio identifies the exact meeting snapshot before it is removed. */
@@ -1142,7 +1145,7 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 .meeting-archive-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
 .meeting-archive-head h2 { margin: 0; color: var(--color-navy); font-size: 22px; }
 .meeting-year-rail { display: flex; gap: 8px; flex-wrap: wrap; }
-.meeting-year-rail a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; color: var(--color-navy); background: var(--color-paper); border: 1px solid var(--rule-strong); border-radius: var(--radius-control); font-size: 15px; font-weight: 800; text-decoration: none; }
+.meeting-year-rail a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 13px; color: var(--color-navy); background: var(--color-paper); border: 1px solid var(--rule-strong); border-radius: var(--radius-control); font-size: 16px; font-weight: 800; text-decoration: none; }
 .meeting-year-rail a:hover, .meeting-year-rail a:focus-visible { color: #fff; background: var(--color-navy); outline: none; }
 .meeting-year-rail a:focus-visible { box-shadow: 0 0 0 3px var(--color-gold); }
 .meeting-year { max-width: var(--w-form); margin: 0 0 30px; scroll-margin-top: 20px; }
@@ -1220,7 +1223,7 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 .minutes-outline-summary { text-align: right; }
 .minutes-outline-summary p { margin: 0; color: var(--color-muted); font-size: 15px; white-space: nowrap; }
 .minutes-outline-summary span { display: block; margin-top: 5px; color: var(--color-officer-blue); font-size: 14px; font-weight: 750; }
-.minutes-text-action { display: inline-flex; align-items: center; min-height: 40px; color: var(--color-navy); font-size: 15px; font-weight: 800; text-decoration: underline; text-decoration-color: #c3ac77; text-underline-offset: 3px; }
+.minutes-text-action { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-navy); font-size: 16px; font-weight: 800; text-decoration: underline; text-decoration-color: #c3ac77; text-underline-offset: 3px; }
 .minutes-text-action:hover { text-decoration-color: var(--color-navy); }
 .minutes-text-action:focus-visible, .minutes-add-item:focus-visible, .minutes-add-outcome:focus-visible, .minutes-rail-link:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
 .minutes-section { display: grid; grid-template-columns: 62px minmax(0, 1fr); border-top: 1px solid var(--rule); }
@@ -1765,6 +1768,8 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
   .meeting-record-head > .agenda-docket-date { grid-row: 1; align-self: center; }
   .meeting-record-head > .member-calendar-date { grid-column: 1 / -1; }
   .member-directory-search .search { max-width: none; }
+  .sec-head-row { flex-direction: column; align-items: stretch; }
+  .sort select { flex: 1; min-width: 0; min-height: 44px; }
   .profile-lead { align-items: flex-start; flex-wrap: wrap; }
   .profile-directory-link { flex-basis: 100%; margin-left: 62px; white-space: normal; text-align: center; }
   .meeting-facts > div, .admin-meeting-facts > div { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 15px 16px; }
@@ -1883,6 +1888,13 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
   .confirm-dialog-card { padding: 22px 18px 18px; }
   .confirm-dialog-actions { align-items: stretch; flex-direction: column-reverse; }
   .confirm-dialog-actions form, .confirm-dialog-actions button { width: 100%; }
+}
+
+@media (max-width: 360px) {
+  .app-header-inner { gap: 8px; padding-inline: 10px; }
+  .app-brand, .app-user { gap: 8px; }
+  .app-menu-btn { padding-inline: 10px; }
+  .search, .people-filters .filterbar { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 }
 
 .minutes-lifecycle-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: var(--w-main); margin: -6px 0 26px; overflow: hidden; background: var(--color-paper); border: 1px solid var(--rule-strong); border-radius: var(--radius-card); }
@@ -2316,6 +2328,11 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 /* Calendar: familiar colored event blocks, visible calendars, compact navigation. */
 .calendar-workspace { margin-bottom: 32px; }
 .calendar-workspace [hidden] { display: none !important; }
+/* Reserve space so the month, PDF link and events stay put as controls connect. */
+.calendar-workspace [data-calendar-target="enhancement"][inert] { visibility: hidden; }
+@media (scripting: none) {
+  .calendar-workspace [data-calendar-target="enhancement"] { display: none; }
+}
 .calendar-page-header { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-bottom: 16px; }
 .calendar-create-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .calendar-create { background: var(--color-navy); color: var(--color-paper); padding: 10px 16px; border-radius: var(--radius-control); font-size: 16px; font-weight: 650; text-decoration: none; }

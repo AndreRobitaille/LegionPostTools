@@ -6,13 +6,13 @@
     <h1 class="page-title">Meetings</h1>
     <p class="page-sub">Follow each meeting from its agenda through its lasting minutes record.</p>
   </div>
-  <% if current_user.can?("manage_agendas") %>
+  <% if @can_manage_agendas %>
     <%= link_to "Schedule a meeting", new_admin_meeting_path, class: "btn-primary" %>
   <% end %>
 </div>
 
 <section class="admin-meeting-section" aria-labelledby="upcoming-meetings-heading">
-  <%= render "shared/section_header", label: "Upcoming", meta: pluralize(@upcoming_meetings.size, "meeting") %>
+  <%= render "shared/section_header", label: "Upcoming", heading_tag: :h2, heading_id: "upcoming-meetings-heading", meta: pluralize(@upcoming_meetings.size, "meeting") %>
   <% if @upcoming_meetings.any? %>
     <div class="admin-meeting-list">
       <%= render partial: "meeting_row", collection: @upcoming_meetings, as: :meeting %>
@@ -23,7 +23,7 @@
 </section>
 
 <section class="admin-meeting-section" aria-labelledby="past-meetings-heading">
-  <%= render "shared/section_header", label: "Past meetings", meta: pluralize(@past_meetings.size, "meeting") %>
+  <%= render "shared/section_header", label: "Past meetings", heading_tag: :h2, heading_id: "past-meetings-heading", meta: pluralize(@past_meetings.size, "meeting") %>
   <% if @past_meetings.any? %>
     <div class="admin-meeting-list">
       <%= render partial: "meeting_row", collection: @past_meetings, as: :meeting %>

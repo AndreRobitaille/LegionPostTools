@@ -2,6 +2,33 @@ require "application_system_test_case"
 require "tempfile"
 
 class PeopleRosterStatusSystemTest < ApplicationSystemTestCase
+  test "a narrow phone can sort search results before and after gaining membership access" do
+    Organization.create!(name: "Synthetic Post", unit_type: "american_legion_post", timezone: "America/Chicago")
+    Installation.singleton.update!(setup_completed_at: Time.current)
+    user = User.create!(person: Person.create!(first_name: "Ann", last_name: "Member"), email_address: "ann@example.test")
+    Person.create!(first_name: "Sam", last_name: "Baker", member_number: "200", roster_branch: "USA")
+    Person.create!(first_name: "Pat", last_name: "Baker", member_number: "300", roster_branch: "USN")
+    page.current_window.resize_to(320, 844)
+    system_sign_in(user)
+
+    visit people_path(q: "Baker")
+    assert_no_overflow(320)
+    assert_no_text "Member #200"
+    select "Branch", from: "Sort"
+    assert_selector ".mrow:first-child .mrow-name", text: "Sam Baker"
+    assert_equal [ "Sam Baker", "Pat Baker" ], all(".mrow-name").map(&:text)
+
+    user.permission_grants.create!(capability: "manage_settings")
+    visit people_path(q: "Baker")
+    assert_no_overflow(320)
+    select "Member ID", from: "Sort"
+    assert_selector ".mrow:first-child .mrow-sub", text: "Member #200"
+    assert_equal [ "Sam Baker", "Pat Baker" ], all(".mrow-name").map(&:text)
+    assert_no_overflow(320)
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   test "officer sees removal for people with and without accounts and a later import restores current standing" do
     Organization.create!(name: "Synthetic roster Post", unit_type: "american_legion_post", timezone: "America/Chicago")
     Installation.singleton.update!(setup_completed_at: Time.current)

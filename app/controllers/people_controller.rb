@@ -17,8 +17,9 @@ class PeopleController < ApplicationController
     scope = apply_sort(scope)
 
     people = scope.limit(500).to_a
-    @officers = people.select { |person| person.active_role_labels.any? }
-    @members = people - @officers
+    today = Organization.current_local_date
+    @office_by_person_id = people.to_h { |person| [ person.id, person.active_role_labels(today).first ] }
+    @officers, @members = people.partition { |person| @office_by_person_id[person.id].present? }
   end
 
   def show

@@ -6,7 +6,7 @@
     <div class="entry-fade"></div>
 
     <div class="entry-col">
-      <%= image_tag "al-emblem.png", alt: "The American Legion emblem", class: "entry-emb" %>
+      <%= entry_emblem %>
       <% if @organization&.unit_type.present? %>
         <div class="entry-kick"><%= @organization.unit_type.titleize %></div>
       <% end %>

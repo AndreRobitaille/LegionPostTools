@@ -20,7 +20,7 @@
 
 <% if @upcoming_meetings.any? %>
   <section class="meeting-list-section" aria-labelledby="later-meetings-heading">
-    <%= render "shared/section_header", label: "Also coming up", meta: pluralize(@upcoming_meetings.size, "meeting") %>
+    <%= render "shared/section_header", label: "Also coming up", heading_tag: :h2, heading_id: "later-meetings-heading", meta: pluralize(@upcoming_meetings.size, "meeting") %>
     <div class="agenda-docket meeting-docket">
       <%= render partial: "meeting_row", collection: @upcoming_meetings, as: :meeting, locals: { show_schedule: true } %>
     </div>

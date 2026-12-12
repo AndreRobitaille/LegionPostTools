@@ -36,10 +36,10 @@
   <div class="fl minutes-rich-text-field">
     <%= form.label :body, "Recorded minutes" %>
     <p class="fl-help">Record what occurred. Put motions and decisions in structured outcomes after saving this item.</p>
-    <%= form.rich_text_area :body, attachments: "false" %>
+    <%= document_editor(form, :body) %>
   </div>
   <div class="btnrow">
-    <%= form.submit item.persisted? ? "Save item" : "Add item", class: "btn-primary" %>
+    <%= document_submit(form, item.persisted? ? "Save item" : "Add item") %>
     <%= link_to "Cancel", admin_meeting_minutes_path(meeting), class: "btn-secondary" %>
   </div>
 <% end %>

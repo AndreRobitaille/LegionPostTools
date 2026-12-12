@@ -1,10 +1,10 @@
 <%# app/views/people/_membership_directory.html.erb
-    Locals (from PeopleController#index): @officers, @members, @filter_options %>
+    From PeopleController#index: @officers, @members, @office_by_person_id, @filter_options %>
 
 <%= form_with url: people_path, method: :get, class: "people-filters" do |form| %>
-  <%= form.hidden_field :sort, value: params[:sort] %>
+  <%= form.hidden_field :sort, value: params[:sort], id: nil %>
   <div class="search">
-    <%= form.search_field :q, value: params[:q], placeholder: "Search by name or member ID…", aria: { label: "Search by name or member ID" } %>
+    <%= form.search_field :q, value: params[:q], placeholder: "Name or member ID", aria: { label: "Search by name or member ID" } %>
     <%= form.submit "Search", class: "btn-primary" %>
   </div>
 
@@ -42,7 +42,7 @@
     <% @officers.each do |person| %>
       <%= render "shared/member_row",
             name: person.roster_display_name,
-            office: person.active_role_labels.first,
+            office: @office_by_person_id[person.id],
             path: person_path(person),
             subline: [ person.member_number.present? ? "Member ##{person.member_number}" : nil, person.service_summary.presence ].compact.join(" · "),
             membership: true,
@@ -55,10 +55,10 @@
 <div class="sec-head-row" style="margin-top: 22px">
   <%= render "shared/section_header", label: "All Members" %>
   <%= form_with url: people_path, method: :get, class: "sort" do |form| %>
-    <%= form.hidden_field :q, value: params[:q] %>
-    <%= form.hidden_field :roster_member_status, value: params[:roster_member_status] %>
-    <%= form.hidden_field :roster_paid_through_year, value: params[:roster_paid_through_year] %>
-    <%= form.hidden_field :login_status, value: params[:login_status] if @can_manage %>
+    <%= form.hidden_field :q, value: params[:q], id: nil %>
+    <%= form.hidden_field :roster_member_status, value: params[:roster_member_status], id: nil %>
+    <%= form.hidden_field :roster_paid_through_year, value: params[:roster_paid_through_year], id: nil %>
+    <%= form.hidden_field :login_status, value: params[:login_status], id: nil if @can_manage %>
     <%= form.label :sort, "Sort" %>
     <%= form.select :sort,
           options_for_select(
@@ -74,7 +74,7 @@
     <% @members.each do |person| %>
       <%= render "shared/member_row",
             name: person.roster_display_name,
-            office: person.active_role_labels.first,
+            office: nil,
             path: person_path(person),
             subline: [ person.member_number.present? ? "Member ##{person.member_number}" : nil, person.service_summary.presence ].compact.join(" · "),
             membership: true,

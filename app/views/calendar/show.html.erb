@@ -1,6 +1,7 @@
 <% content_for :title, "Calendar" %>
 <% display = params[:display] == "schedule" ? "schedule" : "month" %>
 <div class="calendar-workspace" data-controller="calendar" data-calendar-display-value="<%= display %>">
+  <h1 class="sr-only">Post calendar</h1>
   <% if @managing || current_user&.can_manage_calendar? %>
     <header class="calendar-page-header">
       <% if @managing %>
@@ -37,7 +38,7 @@
             <% end %>
           </div>
         </fieldset>
-        <div class="calendar-filter-shortcuts" data-calendar-target="enhancement" hidden>
+        <div class="calendar-filter-shortcuts" data-calendar-target="enhancement" inert>
           <button type="button" data-action="calendar#selectAll">All types</button><span aria-hidden="true">·</span><button type="button" data-action="calendar#selectNone">Clear</button>
         </div>
         <noscript><%= form.submit "Apply filters", class: "btn-secondary" %></noscript>
@@ -58,11 +59,17 @@
       <%= render SundayMonthCalendar.new(self, start_date: @month.date, partial: "calendar/month") do |day| %>
         <span class="calendar-day-number"><%= day.day %></span>
         <% @month.entries_on(day, filtered: false).each do |entry| %>
-          <%= link_to calendar_entry_path(entry), class: "calendar-grid-event calendar-category--#{CalendarCategories.for(entry)}", hidden: calendar_entry_hidden?(entry), title: [calendar_entry_title(entry), calendar_entry_time(entry)].compact.join(" · "), data: { calendar_target: "entry", category: CalendarCategories.for(entry) }, aria: { label: [calendar_entry_title(entry), CalendarCategories::LABELS.fetch(CalendarCategories.for(entry)), calendar_entry_time(entry)].compact.join(", ") } do %>
+          <% category = CalendarCategories.for(entry) %>
+          <% title = calendar_entry_title(entry) %>
+          <% time = calendar_entry_time(entry) %>
+          <%= link_to calendar_entry_path(entry), class: "calendar-grid-event calendar-category--#{category}",
+                hidden: calendar_entry_hidden?(entry), title: [title, time].compact.join(" · "),
+                data: { calendar_target: "entry", category: category } do %>
             <% if entry.respond_to?(:cancelled?) && entry.cancelled? %><span class="calendar-grid-status">Cancelled</span><% end %>
-            <span class="calendar-block-title"><%= calendar_entry_title(entry) %></span>
-            <% if (time = calendar_entry_time(entry)).present? %><span class="calendar-block-time"><%= time %></span><% end %>
-            <% if (time = calendar_entry_time(entry, include_end: false)).present? %><span class="calendar-block-print-time"><%= time %></span><% end %>
+            <span class="calendar-block-title"><%= title %></span>
+            <% if time.present? %><span class="calendar-block-time"><%= time %></span><% end %>
+            <span class="sr-only"><%= CalendarCategories::LABELS.fetch(category) %></span>
+            <% if (print_time = calendar_entry_time(entry, include_end: false)).present? %><span class="calendar-block-print-time"><%= print_time %></span><% end %>
           <% end %>
         <% end %>
       <% end %>

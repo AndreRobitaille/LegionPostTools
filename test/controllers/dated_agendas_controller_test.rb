@@ -50,6 +50,24 @@ class DatedAgendasControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "member agenda loads wording together across sections and keeps officer notes private" do
+    closing = @draft.dated_agenda_sections.create!(title: "Closing", position: 2)
+    [ closing, @draft.default_agenda_section ].each do |section|
+      section.agenda_items.create!(dated_agenda: @draft, title: section.title, position: 1, active: true,
+        behavior_type: "business_item", body: "Read #{section.title}", commander_notes: "Private prompt")
+    end
+    manager = create_user("Officer", "manage_agendas")
+    @draft.approve!(manager)
+    @draft.publish!(manager)
+    sign_in_as(@user)
+
+    assert_queries_match(/FROM "action_text_rich_texts"/, count: 1) { get dated_agenda_path(@draft) }
+
+    assert_response :success
+    assert_equal [ "Read Order of Business", "Read Closing" ], css_select(".agenda-item-body").map { |node| node.text.strip }
+    assert_not_includes response.body, "Private prompt"
+  end
+
   test "published agenda title stays independent after its template is renamed" do
     @type.update!(name: "Renamed Template", slug: "renamed-template")
     sign_in_as(@user)

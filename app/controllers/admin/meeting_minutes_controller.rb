@@ -6,7 +6,9 @@ module Admin
     before_action :set_minutes, only: %i[show edit update print]
     before_action :ensure_draft_minutes, only: %i[edit update]
 
-    def show; end
+    def show
+      @transcript = MeetingTranscript.select(:byte_size, :original_filename).find_by(meeting: @meeting)
+    end
 
     def print
       pdf = MeetingMinutesPdf.render(minutes: @minutes)
@@ -46,19 +48,15 @@ module Admin
     end
 
     def set_meeting
-      organization = Organization.first!
-      @meeting = organization.meetings.includes(
-        :dated_agenda,
-        :transcript,
-        minutes: [
-          :attendance_entries,
-          :lifecycle_events,
-          :membership_approval,
-          { current_revision: :attestation },
-          { revisions: :attestation },
+      meetings = Organization.first!.meetings
+      if action_name == "show"
+        meetings = meetings.preload(minutes: [
+          :attendance_entries, :lifecycle_events, :membership_approval,
+          { current_revision: :attestation }, { revisions: :attestation },
           { sections: { items: %i[rich_text_agenda_body rich_text_body endeavor outcomes source_dated_agenda_item] } }
-        ]
-      ).find(params[:meeting_id])
+        ])
+      end
+      @meeting = meetings.find(params[:meeting_id])
     end
 
     def set_minutes

@@ -7,9 +7,18 @@ module Admin
     before_action :set_form_collections, only: %i[new create edit update]
 
     def index
-      records = %i[meeting_body meeting_type dated_agenda minutes transcript]
-      @upcoming_meetings = @organization.meetings.upcoming.includes(*records)
-      @past_meetings = @organization.meetings.past.includes(*records)
+      @can_manage_agendas = current_user.can?("manage_agendas")
+      @can_manage_minutes = current_user.can?("manage_minutes")
+      @can_read_minutes = helpers.internal_minutes_access?
+
+      meetings = @organization.meetings.preload(:meeting_body, :dated_agenda)
+      if @can_read_minutes
+        meetings = meetings.preload(minutes: :lifecycle_events)
+        @transcript_meeting_ids = @organization.meeting_transcripts.pluck(:meeting_id).to_set
+      end
+
+      @upcoming_meetings = meetings.upcoming.to_a
+      @past_meetings = meetings.past.to_a
     end
 
     def show; end
@@ -82,11 +91,7 @@ module Admin
     end
 
     def set_meeting
-      @meeting = @organization.meetings.includes(
-        :dated_agenda,
-        :minutes,
-        :transcript
-      ).find(params[:id])
+      @meeting = @organization.meetings.find(params[:id])
     end
 
     def set_form_collections

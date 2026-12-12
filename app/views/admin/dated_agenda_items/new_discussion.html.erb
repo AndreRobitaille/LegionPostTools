@@ -33,7 +33,7 @@
           body_label: "Discussion details (optional)",
           body_help: "Describe what the Post should consider at this meeting." %>
     <div class="btnrow">
-      <%= form.submit "Add discussion topic", class: "btn-primary" %>
+      <%= document_submit(form, "Add discussion topic") %>
       <%= link_to "Cancel", edit_admin_dated_agenda_path(@dated_agenda), class: "btn-secondary" %>
     </div>
   <% end %>

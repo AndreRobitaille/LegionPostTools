@@ -6,6 +6,7 @@
 }.fetch(@minutes.status) %>
 <% content_for :title, "#{minutes_kind} - #{@minutes.title}" %>
 <% editable = current_user.can?("manage_minutes") && @minutes.editable? %>
+<% can_link_endeavors = editable && current_user.can?("manage_agendas") %>
 <% organizing = editable && params[:organize] == "1" %>
 <% latest_run = @minutes.draft_runs.first %>
 <% unreviewed_count = latest_run&.succeeded? ? latest_run.suggestions.unreviewed.count : 0 %>
@@ -69,9 +70,9 @@
   <div class="minutes-workflow-tools">
     <article class="minutes-workflow-tool">
       <p class="minutes-workflow-tool-label">Transcript</p>
-      <% if @meeting.transcript %>
+      <% if @transcript %>
         <strong>Restricted source ready</strong>
-        <p><%= number_to_human_size(@meeting.transcript.byte_size) %><% if @meeting.transcript.original_filename.present? %> &middot; <%= @meeting.transcript.original_filename %><% end %></p>
+        <p><%= number_to_human_size(@transcript.byte_size) %><% if @transcript.original_filename.present? %> &middot; <%= @transcript.original_filename %><% end %></p>
         <%= link_to "Review transcript", admin_meeting_transcript_path(@meeting), class: "minutes-workflow-link" %>
       <% else %>
         <strong>No transcript added</strong>
@@ -98,7 +99,7 @@
         <strong>Latest run needs attention</strong>
         <p>The manual record below is unchanged.</p>
         <%= link_to "Review failed run", admin_meeting_minutes_draft_run_path(@meeting, latest_run), class: "minutes-workflow-link" %>
-      <% elsif @meeting.transcript && editable %>
+      <% elsif @transcript && editable %>
         <strong>Ready for a first pass</strong>
         <p>AI suggestions remain source-linked and require human review.</p>
         <%= link_to "Create first draft", new_admin_meeting_minutes_draft_run_path(@meeting), class: "minutes-workflow-link minutes-workflow-link--primary" %>
@@ -123,14 +124,14 @@
   </div>
 </section>
 
-<main class="minutes-outline minutes-record" aria-labelledby="minutes-outline-heading">
+<section class="minutes-outline minutes-record" aria-labelledby="minutes-outline-heading">
   <div class="minutes-outline-head">
     <div>
       <p class="meeting-workflow-kicker"><%= organizing ? "Organization mode" : "Structured meeting record" %></p>
       <h2 id="minutes-outline-heading"><%= organizing ? "Arrange the meeting order" : "Minutes record" %></h2>
     </div>
     <div class="minutes-outline-summary">
-      <p><%= pluralize(@minutes.sections.size, "section") %> &middot; <%= pluralize(@minutes.items.size, "item") %></p>
+      <p><%= pluralize(@minutes.sections.size, "section") %> &middot; <%= pluralize(@minutes.sections.sum { |section| section.items.size }, "item") %></p>
       <% if organizing %><span>Move controls are now shown.</span><% end %>
     </div>
   </div>
@@ -186,7 +187,7 @@
                 <% if editable %>
                   <div class="minutes-endeavor-actions">
                     <span>Continuing Post work</span>
-                    <% if item.endeavor.nil? && current_user.can?("manage_agendas") %>
+                    <% if item.endeavor.nil? && can_link_endeavors %>
                       <%= link_to "Create Endeavor from this discussion", new_admin_meeting_minutes_item_endeavor_path(@meeting, item), class: "minutes-text-action" %>
                     <% end %>
                     <%= link_to item.endeavor ? "Change Endeavor link" : "Link existing Endeavor",
@@ -233,4 +234,4 @@
       <%= link_to "+ Add section", new_admin_meeting_minutes_section_path(@meeting), class: "btn-secondary" %>
     </div>
   <% end %>
-</main>
+</section>

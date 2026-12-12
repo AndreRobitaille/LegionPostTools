@@ -82,6 +82,25 @@ class Admin::MeetingsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Restricted source words/, response.body)
   end
 
+  test "meeting list reads transcript status without its contents and rechecks grants on the next visit" do
+    past = create_meeting!(organization: @organization, meeting_body: @body, starts_at: 1.week.ago)
+    grant = @manager.permission_grants.create!(capability: "manage_minutes")
+    MeetingTranscripts::Create.new(meeting: past, created_by: @manager, pasted_text: "Restricted source words",
+      retention_policy: "delete_after_acceptance").call
+    sign_in_as(@manager)
+
+    assert_no_queries_match(/"meeting_transcripts"\.\*/) { get admin_meetings_path }
+    assert_response :success
+    assert_select "a[href='#{admin_meeting_path(past)}']", text: /Transcript ready.*Begin minutes/m
+    assert_not_includes response.body, "Restricted source words"
+
+    grant.destroy!
+    assert_no_queries_match(/FROM "(meeting_minutes|meeting_transcripts)"/) { get admin_meetings_path }
+    assert_response :success
+    assert_select "a[href='#{admin_meeting_path(past)}']", text: /Agenda not started.*Prepare agenda/m
+    assert_no_match(/Transcript ready|Begin minutes|Restricted source words/, response.body)
+  end
+
   test "new uses body place defaults and renders plain meeting fields" do
     sign_in_as(@manager)
     get new_admin_meeting_path

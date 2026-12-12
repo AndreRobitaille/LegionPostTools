@@ -34,6 +34,7 @@ class AuthenticationEntrySystemTest < ApplicationSystemTestCase
   test "a member can request another email and sign in with the newest code at phone width" do
     page.driver.browser.manage.window.resize_to(390, 900)
     visit new_session_path
+    assert_lightweight_page ".entry-emb"
     request_sign_in_email
     first_challenge = @user.magic_links.sole
 
@@ -50,6 +51,9 @@ class AuthenticationEntrySystemTest < ApplicationSystemTestCase
 
     assert_current_path root_path
     assert_selector ".app-menu-btn", text: "Menu"
+    assert_lightweight_page ".app-brand-mark"
+    click_button "Menu"
+    assert_link "Meetings"
     assert_nil first_challenge.reload.used_at
     assert @user.magic_links.order(:created_at).last.used_at
     assert_equal 1, @user.sessions.count
@@ -62,6 +66,15 @@ class AuthenticationEntrySystemTest < ApplicationSystemTestCase
   end
 
   private
+
+  def assert_lightweight_page(emblem)
+    assert_selector "html[lang=en] main", count: 1
+    resources = page.evaluate_script("performance.getEntriesByType('resource').map(entry => entry.name)")
+    assert_empty resources.grep(%r{/(lexxy[^/]*\.js|lexxy-editor[^/]*\.css|sortablejs|activestorage|reorder_controller)})
+    width = page.evaluate_script("document.querySelector('#{emblem}').naturalWidth")
+    assert_operator width, :>, 0
+    assert_operator width, :<=, 400
+  end
 
   def request_sign_in_email
     fill_in "Email address", with: @user.email_address
