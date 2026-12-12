@@ -45,6 +45,7 @@
 
 # Ignore development files
 /.devcontainer
+/.codex
 /.cursor
 /vendor/bundle
 /test

@@ -1,9 +1,22 @@
-# Agent Environment and GPT-6 Astra
+# Agent environment
 
-Migration reviewed September 5, 2026. This document records configuration and audit
-results; it does not authorize releases, plugin installs, or paid generation.
+## Repository Codex model
 
-## Shared guidance
+[`.codex/config.toml`](../.codex/config.toml) sets `gpt-6.3-astra` as the default
+for Codex in this trusted repository. It leaves reasoning effort, speed, and
+permissions to the existing configuration. An explicit CLI model choice takes
+precedence. See [Codex configuration](https://learn.chatgpt.com/docs/config-file/config-basic).
+
+This setting applies to coding work only. The Rails application selects its own
+models for minutes drafting and Endeavor History. See [deployment settings](DEPLOYMENT.md)
+and [Endeavor History configuration](ENDEAVOR_HISTORY_AI.md#model-configuration-and-prompts).
+
+## Historical GPT-6 Astra migration
+
+The following notes record the September 5, 2026 review and October updates.
+They describe the settings and verification at that time.
+
+### Shared guidance
 
 `AGENTS.md` is the common project policy; `CLAUDE.md` imports it. Readability requirements
 formerly visible only to Claude now apply to all agents. Design remains required at the
@@ -29,7 +42,7 @@ now set `prompt_cache_options.mode` to `explicit` without breakpoints, avoiding
 implicit cache writes for their changing inputs. The earlier migration observations
 below remain historical. See [current spend controls](ENDEAVOR_HISTORY_SPEND_CONTROL.md).
 
-## Model compatibility
+### Model compatibility
 
 The minutes provider now defaults to `gpt-6-astra`. `OPENAI_MINUTES_MODEL` still overrides
 the default; historical run records and historical-model fixtures remain unchanged.
@@ -56,7 +69,7 @@ EU data residency; no EU endpoint or residency configuration was found locally.
 
 Source: [official Astra migration and prompting guidance](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra).
 
-## Inherited plugins and hooks
+### Inherited plugins and hooks
 
 The inspected Codex user config already selected Astra with medium reasoning and fast
 service. It was preserved, including permissions, other plugins, and unrelated settings.
@@ -88,7 +101,7 @@ Global backup: `/home/andre/.claude/backups/astra-migration-20260905-QqrCwu/` co
 flags differ from the backup. To roll back later, restore those flags selectively if
 other settings have changed; the full backup is available for comparison.
 
-## Verification and activation
+### Verification and activation
 
 - Focused provider/generation tests: 10 tests, 62 assertions, zero failures/errors/skips.
 - RuboCop: three changed Ruby files, no offenses; sandbox cache writes were unavailable.
