@@ -1,0 +1,34 @@
+<% content_for :title, "AI management" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+
+<div class="ai-management">
+  <%= link_to "← Administration", admin_root_path, class: "back" %>
+  <div class="ai-heading">
+    <h1 class="page-title">AI management</h1>
+    <% if @tab.in?(%w[usage activity]) %>
+      <%= form_with url: admin_ai_management_path, method: :get, class: "ai-controls" do |form| %>
+        <%= form.hidden_field :tab, value: @tab %>
+        <%= form.hidden_field :filter, value: @filter if @filter %>
+        <%= form.hidden_field :work, value: @work, id: nil if @work %>
+        <%= form.hidden_field :workflow, value: @workflow if @workflow %>
+        <div class="fl">
+          <%= form.select :month, options_for_select(@report.periods.map { |date| [date.strftime("%B %Y"), ai_month(date)] }, ai_month), {}, class: "f", aria: { label: "Month" } %>
+        </div>
+        <%= form.submit "Show", class: "btn-secondary" %>
+      <% end %>
+    <% end %>
+  </div>
+  <nav aria-label="AI management" class="ai-nav">
+    <% { "plan" => "Plan ahead", "usage" => "Spending history", "estimate" => "Cost estimator", "activity" => "Activity", "settings" => "Settings", "provider" => "OpenAI key" }.each do |tab, label| %>
+      <%= link_to label, admin_ai_management_path(tab:, month: (ai_month if @report && tab.in?(%w[usage activity]))),
+            aria: { current: ("page" if @tab == tab) } %>
+    <% end %>
+  </nav>
+  <% if @tab == "plan" %><%= render "plan" %>
+  <% elsif @tab == "estimate" %><%= render "estimate" %>
+  <% elsif @tab == "usage" %><%= render "usage" %>
+  <% elsif @tab == "activity" %><%= render "activity" %>
+  <% elsif @tab == "settings" %><%= render "settings" %>
+  <% elsif @tab == "provider" %><%= render "provider" %>
+  <% end %>
+</div>

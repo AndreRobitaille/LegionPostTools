@@ -1,0 +1,84 @@
+<%= render "shared/section_header", label: "Request history", heading_tag: :h2 %>
+<% if @work %>
+  <p><strong><%= @meeting ? "#{@meeting.meeting_body.name} · #{ai_check_date(@meeting.starts_at)}" : @work.humanize %></strong></p>
+<% end %>
+<%= form_with url: admin_ai_management_path, method: :get, class: "ai-controls ai-filters" do |form| %>
+  <%= form.hidden_field :tab, value: "activity" %>
+  <%= form.hidden_field :work, value: @work, id: nil if @work %>
+  <%= form.hidden_field :month, value: ai_month %>
+  <div class="fl">
+    <%= form.label :workflow, "Workflow" %>
+    <%= form.select :workflow, options_for_select(AiSetting::WORKFLOWS.invert, @workflow), { include_blank: "All workflows" }, class: "f" %>
+  </div>
+  <div class="fl">
+    <%= form.label :filter, "Show" %>
+    <%= form.select :filter, options_for_select(Ai::Report::FILTERS.invert, @filter), { include_blank: "All requests" }, class: "f" %>
+  </div>
+  <%= form.submit "Filter", class: "btn-secondary" %>
+  <%= link_to "Clear filters", ai_activity_path, class: "lnk" if @work || @filter || @workflow %>
+<% end %>
+<p class="ai-note">Each row covers one request. A declined request never reached OpenAI. Review failed jobs in <%= link_to "Background Jobs", admin_jobs_path, class: "lnk" %> before retrying.</p>
+<% if @entries.empty? %>
+  <div class="empty"><p>No matching requests for <%= @report.period.strftime("%B %Y") %>. Try another month or filter.</p></div>
+<% else %>
+  <div class="mrow-list ai-entries">
+    <% @entries.each do |entry| %>
+      <% history = @histories[entry.source_id] if entry.workflow == "history" %>
+      <details>
+        <summary>
+          <span>
+            <strong><%= AiSetting::WORKFLOWS[entry.workflow] %> · Run #<%= entry.source_id %></strong>
+            <span class="ai-note"><%= entry.created_at.in_time_zone(@report.zone).strftime("%b %-d, %-I:%M %p") %> · <%= entry.purpose.humanize %> · <%= ai_status(entry) %></span>
+          </span>
+          <span class="ai-price">
+            <% if entry.status == "declined" %>
+              No charge
+            <% elsif entry.held %>
+              <%= ai_money(entry.held) %> held
+            <% else %>
+              <%= ai_money(entry.expense) %>
+              <span class="ai-note"><%= entry.confirmed ? "Confirmed" : "Estimated" if entry.expense %></span>
+            <% end %>
+          </span>
+        </summary>
+        <div class="ai-detail">
+          <% if entry.workflow == "minutes" && (meeting = @meetings[entry.source_id]) %>
+            <%= link_to "Open meeting", admin_meeting_path(meeting), class: "lnk" %>
+          <% elsif history %>
+            <%= link_to "Open Endeavor history", admin_endeavor_history_path(history[1]), class: "lnk" %>
+            <% if history[2] == "failed" %><p class="ai-caution">Run failed. <%= endeavor_history_error(history[3]) %></p><% end %>
+          <% end %>
+          <p><strong><%= AiSetting::STAGES[entry.stage] || entry.stage.humanize %></strong> · <%= entry.model %><% if entry.reasoning.present? %> · <%= entry.reasoning %> reasoning<% end %></p>
+          <p class="ai-note">Attempt #<%= entry.id %> · <%= entry.historical? ? "Imported from earlier run records" : "OpenAI" %></p>
+          <% unless entry.status == "declined" %>
+            <p>Input <%= number_with_delimiter(entry.input_tokens) || "unknown" %> · Output <%= number_with_delimiter(entry.output_tokens) || "unknown" %></p>
+            <% if entry.cached_input_tokens || entry.cache_write_tokens || entry.reasoning_tokens %>
+              <p class="ai-note">Included in these counts · Cached <%= number_with_delimiter(entry.cached_input_tokens) || "unknown" %> · Cache writes <%= number_with_delimiter(entry.cache_write_tokens) || "unknown" %> · Reasoning <%= number_with_delimiter(entry.reasoning_tokens) || "unknown" %></p>
+            <% end %>
+            <% if entry.estimated %><p>Estimated cost <%= number_to_currency(entry.estimated, precision: 6) %></p><% end %>
+            <% if entry.confirmed %><p>Confirmed cost <%= number_to_currency(entry.confirmed, precision: 6) %></p><% end %>
+            <% if entry.request_id %><p class="ai-note">Request <%= entry.request_id %></p><% end %>
+            <% if entry.response_id %><p class="ai-note">Response <%= entry.response_id %></p><% end %>
+            <% if entry.status != "pending" || entry.updated_at <= 1.day.ago %>
+              <%= form_with url: reconcile_admin_ai_management_path, method: :patch, class: "ai-controls", data: { turbo_confirm: "Record this checked amount for the Post? It replaces the estimate or hold in the monthly total." } do |form| %>
+                <%= hidden_field_tag :attempt_id, entry.id, id: nil %>
+                <%= hidden_field_tag :version, entry.updated_at.iso8601(6), id: nil %>
+                <%= hidden_field_tag :month, ai_month, id: nil %>
+                <div class="fl">
+                  <%= form.label :amount, "Charge on bill (USD)", for: "charge-#{entry.id}" %>
+                  <%= form.number_field :amount, id: "charge-#{entry.id}", min: 0, step: "any", required: true, inputmode: "decimal", class: "f" %>
+                </div>
+                <%= form.submit "Confirm charge", class: "btn-secondary" %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+  <nav class="ai-links" aria-label="Request pages">
+    <% options = { filter: @filter, workflow: @workflow, work: @work } %>
+    <%= link_to "Newer requests", ai_activity_path(**options, page: @page - 1), class: "lnk" if @page > 1 %>
+    <%= link_to "Older requests", ai_activity_path(**options, page: @page + 1), class: "lnk" if @more %>
+  </nav>
+<% end %>

@@ -1,0 +1,143 @@
+<% limit = @settings.monthly_limit %>
+<% month_end = @forecast.month_end %>
+<% upcoming = @forecast.upcoming %>
+<% high = @forecast.upcoming_cost&.high %>
+<% attention = @report.attention %>
+<% hold = @forecast.typical_hold %>
+<% tight = @report.unknown.positive? || (limit && (@forecast.remaining.zero? || (month_end && month_end.high > limit))) %>
+<section class="ai-outlook <%= "is-tight" if tight %>">
+  <div>
+    <p class="ai-caption"><%= @report.period.strftime("%B %Y") %> · Meeting budget</p>
+    <h2><%= ai_outlook %></h2>
+    <p>
+      <% if @report.unknown.positive? %>
+        <%= pluralize(@report.unknown, "request") %> awaiting a price with no money held.
+      <% elsif @models.empty? %>
+        Manual work remains available. Check workflow settings to resume AI.
+      <% elsif upcoming.empty? %>
+        No further meeting costs are projected for this month.
+      <% elsif high %>
+        Allow <strong><%= ai_range(@forecast.upcoming_cost) %></strong> for <%= pluralize(upcoming.size, "upcoming meeting") %>.
+      <% else %>
+        We’ll show a range after two meetings with complete costs.
+      <% end %>
+    </p>
+  </div>
+  <% if month_end && upcoming.any? %>
+    <div class="ai-total"><p class="ai-caption">Expected month-end cost</p><strong><%= ai_range(month_end) %></strong>
+      <% if limit %><p>Monthly limit <%= ai_money(limit) %></p><% end %></div>
+  <% elsif @report.unknown.positive? %>
+    <%= link_to "Review missing charges", ai_activity_path(filter: "unknown"), class: "btn-secondary" %>
+  <% else %>
+    <%= link_to(tight ? "Review budget" : "See spending history", admin_ai_management_path(tab: tight ? "settings" : "usage"), class: "btn-secondary") %>
+  <% end %>
+</section>
+
+<div class="ai-columns">
+  <section class="ai-work">
+    <%= render "shared/section_header", label: "Meetings ahead", heading_tag: :h2 %>
+    <% if upcoming.any? %>
+      <ol class="mrow-list ai-calendar">
+        <% upcoming.each do |visit| %>
+          <% date = visit.meeting.starts_at.in_time_zone(@report.zone) %>
+          <li>
+            <time datetime="<%= date.to_date.iso8601 %>"><%= date.strftime("%b") %><b><%= date.day %></b></time>
+            <div><strong><%= visit.meeting.meeting_body.name %></strong>
+              <span class="ai-note"><%= date.strftime("%A · %-I:%M %p") %></span></div>
+            <div class="ai-price"><%= ai_range(visit.quote) %>
+              <% if visit.quote %><span class="ai-note">Based on <%= visit.quote.count %> <%= visit.same_body ? "similar" : "Post" %> meetings</span><% end %>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+    <% else %>
+      <% if (visit = @forecast.next_meeting) %>
+        <div class="card ai-statement">
+          <p class="ai-caption">Next on the calendar · <%= ai_check_date(visit.meeting.starts_at) %></p>
+          <strong><%= visit.meeting.meeting_body.name %></strong>
+          <p>Estimated cost · <%= ai_range(visit.quote) %></p>
+          <p class="ai-note">This meeting falls outside the current month’s budget.</p>
+        </div>
+      <% else %>
+        <p class="ai-note">Add meetings to the Post calendar to include them here. Meetings with AI requests already underway are excluded.</p>
+      <% end %>
+    <% end %>
+    <details class="ai-explain">
+      <summary>How we estimate meeting costs</summary>
+      <p>We use the lowest and highest costs of meetings with known usage in the last year, priced at today’s settings. We use the same meeting body when there are at least two examples.</p>
+      <p>Estimates include recorded drafts, automatic updates and retries for active services. Optional searches and meetings already started are excluded. Holds may cost less than planned. Long meetings can cost more.</p>
+    </details>
+    <%= render "shared/section_header", label: "What to do next", heading_tag: :h2 %>
+    <div class="mrow-list ai-guidance">
+      <% if attention.positive? %>
+        <div><strong>Review recent requests</strong>
+          <p>Check failed or stopped requests and charges still awaiting a price before trying again.</p>
+          <%= link_to "Needs attention (#{attention})", ai_activity_path(filter: "attention"), class: "lnk ai-caution" %></div>
+      <% end %>
+      <% if limit && (tight || (@forecast.remaining && hold && hold > @forecast.remaining && upcoming.any?) || @report.committed >= limit * 0.8.to_d) %>
+        <div><strong>Check the limit before starting more work</strong>
+          <% if @report.committed >= limit * 0.8.to_d %><p>At least 80% of this month’s limit is used or held.</p><% end %>
+          <% if hold && hold > @forecast.remaining && upcoming.any? %>
+            <p>A previous draft needed <%= ai_money(hold) %> to start. The remaining amount may be too small even if the final cost is lower.</p>
+          <% end %>
+          <%= link_to "Review the limit", admin_ai_management_path(tab: "settings"), class: "lnk" %></div>
+      <% end %>
+      <% if @settings.paused.any? %>
+        <div><strong>Some work is paused</strong><p><%= @settings.paused.map { |name| AiSetting::WORKFLOWS[name] }.to_sentence %> excluded from estimates.</p>
+          <%= link_to "Review workflows", admin_ai_management_path(tab: "settings"), class: "lnk" %></div>
+      <% end %>
+      <div>
+        <strong><%= @connection == :listed && @missing.empty? ? "Connection checked" : "Check AI access" %></strong>
+        <p><%= ai_connection_message %></p>
+        <% if @changed_prices.any? || @retirements.any? || (@check.review_attempted_at && @check.review_stale?) %>
+          <p class="ai-caution">Review OpenAI prices and retirement notices before relying on estimates.</p>
+        <% end %>
+        <%= link_to "Review connection", admin_ai_management_path(tab: "provider"), class: "lnk" %>
+      </div>
+      <% if @saving %>
+        <div><strong><%= AiSetting::STAGES[@saving.stage] %> · Consider a lower-cost option</strong>
+          <p><%= ai_model_name(@saving.model) %> at high effort would cost <%= ai_money(@saving.difference) %> less at the same usage over 90 days. It preserved key decisions in sample meetings. Check the next draft carefully if you switch.</p>
+          <%= link_to "Review the comparison", admin_ai_management_path(tab: "estimate", stage: @saving.stage, model: @saving.model, anchor: "compare"), class: "lnk" %></div>
+      <% end %>
+      <% if @preview %>
+        <div><strong><%= AiSetting::STAGES[@preview.stage] %> · Keep the current model</strong>
+          <p>A newer model would have cost <%= ai_money(@preview.difference) %> less for the same usage over the past 90 days. It still needs testing for accuracy.</p>
+          <%= link_to "Compare costs", admin_ai_management_path(tab: "estimate", stage: @preview.stage, anchor: "compare"), class: "lnk" %></div>
+      <% end %>
+    </div>
+  </section>
+  <aside class="ai-summary">
+    <%= render "shared/section_header", label: "Monthly allowance", heading_tag: :h2 %>
+    <div class="card ai-statement">
+      <p class="ai-caption"><%= limit ? "Available now" : "Recorded so far" %></p>
+      <strong class="ai-amount"><%= ai_money(@forecast.remaining || @report.spent) %></strong>
+      <p><%= limit ? "of #{ai_money(limit)} this month" : "No monthly limit set" %></p>
+      <% if limit&.positive? %>
+        <div class="ai-bar ai-plan-bar" aria-hidden="true">
+          <% [@report.spent, @report.held, high || 0].each do |amount| %>
+            <span style="width:<%= ai_bar_width(amount, limit) %>%"></span>
+          <% end %>
+        </div>
+      <% end %>
+      <dl class="ai-key">
+        <div><dt>Recorded</dt><dd><%= ai_money(@report.spent) %></dd></div>
+        <div><dt>Still held</dt><dd><%= ai_money(@report.held) %></dd></div>
+        <div><dt>Meetings ahead</dt><dd><%= high ? "Up to #{ai_money(high)}" : "Unknown" %></dd></div>
+      </dl>
+      <% if limit && @report.unknown.positive? %><p class="ai-caution">New spending is stopped until missing costs are resolved.</p><% end %>
+      <% if @settings.meeting_reserve.positive? %>
+        <p><%= ai_money(@settings.meeting_reserve) %> of the limit is for meeting work only.</p>
+      <% end %>
+      <p class="ai-note">Each request needs room for its maximum cost before it starts. The Post limit is separate from OpenAI billing.</p>
+      <%= link_to limit ? "Change limit" : "Set a monthly limit", admin_ai_management_path(tab: "settings"), class: "lnk" %>
+    </div>
+    <%= render "shared/section_header", label: "Annual planning", heading_tag: :h2 %>
+    <% if (annual = @forecast.annual) %>
+      <strong class="ai-year"><%= ai_range(annual) %></strong>
+      <p class="ai-note">A year of routine work at the pace of <%= annual.count %> past meetings. Excludes optional projects.</p>
+    <% else %>
+      <p class="ai-note">A yearly range needs three completed meetings and at least three months of history.</p>
+    <% end %>
+    <%= link_to "Estimate a project", admin_ai_management_path(tab: "estimate"), class: "lnk" %>
+  </aside>
+</div>

@@ -1,0 +1,74 @@
+<div class="ai-columns">
+  <section class="ai-work">
+    <%= render "shared/section_header", label: "Monthly allowance", heading_tag: :h2 %>
+    <%= form_with url: limit_admin_ai_management_path, method: :patch, class: "stacked-form" do |form| %>
+      <%= form.hidden_field :version, value: @settings.version %>
+      <div class="fl">
+        <%= form.label :monthly_limit, "Monthly limit (USD)" %>
+        <%= form.number_field :monthly_limit, min: 0, step: "0.01", value: @settings.monthly_limit, class: "f", inputmode: "decimal", placeholder: "No limit", aria: { describedby: "limit-info" } %>
+        <p class="ai-note" id="limit-info">Leave blank for no limit. Enter 0 to stop new spending. Changes apply immediately and each month after that.</p>
+      </div>
+      <div class="fl">
+        <%= form.label :meeting_reserve, "Protect for meetings (USD)" %>
+        <%= form.number_field :meeting_reserve, min: 0, step: "0.01", value: @settings.meeting_reserve, class: "f", inputmode: "decimal", aria: { describedby: "reserve-info" } %>
+        <p class="ai-note" id="reserve-info">Part of the limit above. With a $10 limit and $3 protected, optional history searches can use up to $7. Enter 0 for no protection.</p>
+      </div>
+      <p>Each request must fit before it starts, including money held for unfinished work. You’ll see a warning at 80%.</p>
+      <div class="btnrow"><%= form.submit "Save limit", class: "btn-primary" %></div>
+    <% end %>
+
+    <%= render "shared/section_header", label: "Workflows", heading_tag: :h2 %>
+    <p class="ai-note">Pausing stops new requests. Submitted drafts can finish. Manual work and official records stay available.</p>
+    <div class="mrow-list ai-entries">
+      <% @settings.available_workflows.each do |workflow, label| %>
+        <% paused = @settings.paused.include?(workflow) %>
+        <% installed = @settings.installed?(workflow) %>
+        <details>
+          <summary><strong><%= label %></strong><span><%= installed ? (paused ? "Paused" : "On") : "Off at installation" %></span></summary>
+          <div class="ai-detail">
+            <%= form_with url: workflow_admin_ai_management_path, method: :patch do |form| %>
+              <%= hidden_field_tag :version, @settings.version, id: nil %>
+              <%= hidden_field_tag :workflow, workflow, id: nil %>
+              <div class="fl">
+                <%= label_tag "#{workflow}_state", "New requests" %>
+                <%= select_tag :state, options_for_select([["Allow", "on"], ["Pause", "paused"]], paused ? "paused" : "on"), id: "#{workflow}_state", class: "f" %>
+              </div>
+              <% unless installed %><p class="ai-note">Deployment settings keep this workflow off even if you select Allow.</p><% end %>
+              <p class="ai-note">Model and reasoning changes can affect cost and quality. Defaults follow the installation.</p>
+              <% @settings.stages(workflow).each do |stage, name| %>
+                <% defaults = AiSetting.new.configuration(stage) %>
+                <fieldset>
+                  <legend><%= name %></legend>
+                  <div class="ai-controls">
+                    <% { "model" => Ai::Pricing.selectable, "reasoning" => AiSetting::EFFORTS }.each do |field, options| %>
+                      <div class="fl">
+                        <% id = "#{stage}_#{field}" %>
+                        <%= label_tag id, field.humanize %>
+                        <%= select_tag "choices[#{stage}][#{field}]", options_for_select(options, @settings.overrides.dig(stage, field)), include_blank: "Default (#{defaults[field]})", id:, class: "f" %>
+                      </div>
+                    <% end %>
+                  </div>
+                </fieldset>
+              <% end %>
+              <%= form.submit "Save workflow", class: "btn-primary" %>
+            <% end %>
+          </div>
+        </details>
+      <% end %>
+    </div>
+  </section>
+  <aside class="ai-summary">
+    <%= render "shared/section_header", label: "Recent changes", heading_tag: :h2 %>
+    <% if @changes.empty? %>
+      <p class="ai-note">No changes recorded. Installation defaults apply.</p>
+    <% else %>
+      <ul class="mrow-list">
+        <% @changes.each do |change| %>
+          <li class="mrow"><div><%= ai_change_description(change) %>
+            <span class="ai-note"><%= change.actor.person.full_name %> · <%= change.created_at.in_time_zone(@organization.calendar_time_zone).strftime("%b %-d, %Y · %-I:%M %p") %></span>
+          </div></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </aside>
+</div>

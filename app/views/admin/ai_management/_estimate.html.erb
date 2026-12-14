@@ -1,0 +1,112 @@
+<div class="ai-columns ai-estimator">
+  <section class="ai-work">
+    <%= render "shared/section_header", label: "Estimate a project", heading_tag: :h2 %>
+    <p>Try a different workload or compare models. Estimates are free and leave your settings unchanged.</p>
+    <%= form_with url: admin_ai_management_path(tab: "estimate", anchor: "project-cost"), method: :get, data: { turbo: false }, class: "stacked-form", id: "project" do |form| %>
+      <%= form.hidden_field :tab, value: "estimate", id: nil %>
+      <%= form.hidden_field :stage, value: @stage, id: nil %>
+      <%= form.hidden_field :model, value: @model, id: nil %>
+      <div class="fl">
+        <%= form.label :kind, "Work to estimate" %>
+        <%= form.select :kind, options_for_select([["Past minutes search", "history"], ["Routine meeting work", "meeting"]], @kind), {}, class: "f" %>
+      </div>
+      <p class="ai-note">For a search, count past meetings for one Endeavor.</p>
+      <div class="fl">
+        <%= form.label :quantity, "Number of meetings" %>
+        <%= form.number_field :quantity, min: 1, max: 999, required: true, value: @quantity, class: "f", inputmode: "numeric" %>
+      </div>
+      <%= form.submit "Estimate cost", class: "btn-primary" %>
+      <div class="ai-result" id="project-cost" tabindex="-1" role="status">
+        <% if !@quantity.match?(/\A[1-9]\d{0,2}\z/) %>
+          <p class="ai-caution">Enter a whole number from 1 to 999.</p>
+        <% elsif @estimate %>
+          <p class="ai-caption"><%= pluralize(@quantity.to_i, "meeting") %> · Estimated cost</p>
+          <strong class="ai-year"><%= ai_range(@estimate) %></strong>
+          <p>Based on <%= pluralize(@quote.count, @kind == "history" ? "past project" : "past meeting") %> at current prices.</p>
+          <% if @settings.monthly_limit && @report.unknown.positive? %>
+            <p class="ai-caution">Resolve missing charges before starting new work.</p>
+          <% elsif (room = @kind == "history" ? @forecast.project_room : @forecast.remaining) %>
+            <% needed = @kind == "history" ? @forecast.upcoming_cost&.high : 0 %>
+            <% if @estimate.high > room %>
+              <p class="ai-caution">This may exceed the <%= ai_money(room) %> available. Try fewer meetings.</p>
+            <% elsif needed && @estimate.high + needed > @forecast.remaining %>
+              <p class="ai-caution">This could leave too little for scheduled meetings. Try a smaller project.</p>
+            <% else %>
+              <p>The estimate fits the <%= ai_money(room) %> available for this work.</p>
+              <% unless needed %><p>Upcoming meeting costs are still unknown.</p><% end %>
+            <% end %>
+          <% end %>
+        <% else %>
+          <strong>We need more examples</strong>
+          <p><%= @kind == "history" ? "We need two completed history searches with known costs and history enabled. Try routine meeting work instead." : "We need two meetings with complete costs for active workflows." %></p>
+          <% if @settings.monthly_limit && @report.unknown.zero? %>
+            <% room = @kind == "history" ? @forecast.project_room : @forecast.remaining %>
+            <p>A budget of <%= ai_money(room) %> leaves <%= ai_money(room / @quantity.to_i) %> per meeting if divided evenly. Treat this as a spending target until costs are known.</p>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <section id="compare">
+      <%= render "shared/section_header", label: "Compare model costs", heading_tag: :h2 %>
+      <p>What would the same work have cost at different prices?</p>
+      <%= form_with url: admin_ai_management_path(anchor: "comparison-cost"), method: :get, data: { turbo: false }, class: "stacked-form" do |form| %>
+        <%= form.hidden_field :tab, value: "estimate", id: nil %>
+        <%= form.hidden_field :quantity, value: @quantity, id: nil %>
+        <%= form.hidden_field :kind, value: @kind, id: nil %>
+        <div class="fl">
+          <%= form.label :stage, "Task" %>
+          <%= form.select :stage, options_for_select(AiSetting::STAGES.invert, @stage), {}, class: "f" %>
+        </div>
+        <div class="fl">
+          <%= form.label :model, "Compare with" %>
+          <%= form.select :model, options_for_select(Ai::Pricing::RATES.keys.map { |model| [ai_model_name(model), model] }, @model), {}, class: "f" %>
+        </div>
+        <%= form.submit "Compare costs", class: "btn-primary" %>
+        <div class="ai-result" id="comparison-cost" tabindex="-1" role="status">
+          <strong><%= AiSetting::STAGES[@stage] %></strong>
+          <p class="ai-caption">Last 90 days · <%= pluralize(@comparison.included, "request") %></p>
+          <% if @comparison.included.positive? %>
+            <% current = @settings.configuration(@stage)["model"] %>
+            <% maximum = [@comparison.baseline, @comparison.alternative].max %>
+            <% [[current, @comparison.baseline], [@model, @comparison.alternative]].each_with_index do |(model, price), index| %>
+              <div class="ai-compare">
+                <span><%= ai_model_name(model) %><%= " (current)" if index.zero? %></span><strong><%= ai_money(price) %></strong>
+                <div class="ai-bar" aria-hidden="true"><span style="width:<%= ai_bar_width(price, maximum) %>%"></span></div>
+              </div>
+            <% end %>
+            <% delta = @comparison.difference %>
+            <strong><%= delta.zero? ? "Same estimated cost" : "#{ai_money(delta.abs)} #{delta.positive? ? 'less' : 'more'} at the same usage" %></strong>
+          <% else %><p>No comparable requests for this task. Try another task.</p><% end %>
+          <% if @comparison.missing.positive? %><p><%= pluralize(@comparison.missing, "request") %> excluded for incomplete usage or prices.</p><% end %>
+          <% if (profile = Ai::Recommendations::TESTED[@stage]) && profile.first == @model %>
+            <p>Tested on sample Post meetings at <%= profile.last %> effort. Check dollar amounts, conditions and vote outcomes after a change. Restore the previous choice in Settings if needed.</p>
+          <% end %>
+          <% if Ai::Pricing::COMPARISON_ONLY.include?(@model) %><p>For comparison only. Accuracy hasn’t been tested for this Post workflow.</p><% end %>
+          <% if @check.price_changes.intersect?([@model, @settings.configuration(@stage)["model"]]) %><p class="ai-caution">Published prices may differ. Check with the installation administrator before changing models.</p><% end %>
+          <% if @check.retirements[@model] %><p class="ai-caution">OpenAI lists a shutdown date of <%= @check.retirements[@model] %> for this model.</p><% end %>
+          <% if @connection == :listed && !@check.available.include?(@model) %><p class="ai-caution">OpenAI did not list this model for your key.</p><% end %>
+        </div>
+      <% end %>
+    </section>
+  </section>
+  <aside class="ai-summary">
+    <%= render "shared/section_header", label: "Room in the budget", heading_tag: :h2 %>
+    <div class="card ai-statement">
+      <% if @settings.monthly_limit %>
+        <p class="ai-caption">For optional searches</p>
+        <strong class="ai-amount"><%= ai_money(@forecast.project_room) %></strong>
+        <dl>
+          <div><dt>Remaining this month</dt><dd><%= ai_money(@forecast.remaining) %></dd></div>
+          <div><dt>Protected each month</dt><dd><%= ai_money(@settings.meeting_reserve) %></dd></div>
+        </dl>
+      <% else %><strong>No monthly limit set</strong><% end %>
+      <p>Each request must fit at its maximum cost. History searches also have a daily limit.</p>
+      <%= link_to "Review limits", admin_ai_management_path(tab: "settings"), class: "lnk" %>
+    </div>
+    <%= render "shared/section_header", label: "Reading the estimates", heading_tag: :h2 %>
+    <p>A search covers one Endeavor. It includes checking the results and writing updates. We divide past project costs by the number of new searches. Reused results can lower the cost.</p>
+    <p>Comparisons use the same recorded usage at today’s Standard rates. A different model may need more work or miss important details.</p>
+    <% if @changed_prices.any? || (@check.review_attempted_at && @check.review_stale?) %><p class="ai-caution">Check current prices before using these estimates.</p><% end %>
+  </aside>
+</div>

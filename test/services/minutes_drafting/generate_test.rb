@@ -395,6 +395,37 @@ class MinutesDrafting::GenerateTest < ActiveSupport::TestCase
     assert_nil @section.items.reload.last.endeavor
   end
 
+  test "a queued draft respects a later pause or limit and a deliberate retry uses the selected model" do
+    provider = BackgroundProvider.new
+    run = MinutesDrafting::Generate.prepare(minutes: @minutes, requester: @requester)
+    settings = AiSetting.create!(organization: @organization, paused: [ "minutes" ])
+    assert_raises(MinutesDrafting::Generate::DraftFailed) { MinutesDrafting::Generate.call(run:, provider:) }
+    assert_equal "ai_paused", run.reload.error_category
+    settings.update!(paused: [], monthly_limit: 0)
+    retry_run = MinutesDrafting::Generate.prepare(minutes: @minutes, requester: @requester, retry_of: run)
+    assert_raises(MinutesDrafting::Generate::DraftFailed) { MinutesDrafting::Generate.call(run: retry_run, provider:) }
+    assert_equal "monthly_budget", retry_run.reload.error_category
+    assert_equal 0, provider.submissions
+    assert_empty AiAttempt.dispatched
+
+    settings.update!(monthly_limit: 10, overrides: { minutes: { model: "gpt-6.2-sol", reasoning: "medium" } })
+    retry_run = MinutesDrafting::Generate.prepare(minutes: @minutes, requester: @requester, retry_of: retry_run)
+    provider, requests = offline_openai(response_fixture(status: "queued"), response_fixture(text: '{"suggestions":[]}'))
+    MinutesDrafting::Generate.call(run: retry_run, provider:)
+    assert_equal "gpt-6.2-sol", JSON.parse(requests.first.body)["model"]
+    assert_equal "medium", JSON.parse(requests.first.body).dig("reasoning", "effort")
+    assert AiAttempt.dispatched.sole.held
+    settings.update!(paused: [ "minutes" ], monthly_limit: 0)
+    2.times { MinutesDrafting::Generate.call(run: retry_run, provider:) }
+    assert_equal %i[post get], requests.map(&:method)
+    assert_predicate retry_run.reload, :succeeded?
+    assert_equal @minutes.meeting_id, AiAttempt.dispatched.sole.meeting_id
+    assert_equal "retry", AiAttempt.dispatched.sole.purpose
+    assert_equal 1_200, AiAttempt.dispatched.sole.total_tokens
+    assert_nil AiAttempt.dispatched.sole.held
+    assert_empty retry_run.suggestions
+  end
+
   test "persists the background identifier and polls one generation until suggestions are ready" do
     provider = BackgroundProvider.new(pending_result, pending_result, provider_result([ suggestion("item_summary", @item.id, body: "Members discussed the project.") ]))
     run = MinutesDrafting::Generate.prepare(minutes: @minutes, requester: @requester)

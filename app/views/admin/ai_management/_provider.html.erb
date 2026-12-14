@@ -1,0 +1,79 @@
+<div class="ai-provider">
+  <%= render "shared/section_header", label: "OpenAI connection", heading_tag: :h2 %>
+  <div class="card ai-statement">
+    <strong><%= @settings.key_source %></strong>
+    <% if @settings.api_key_ciphertext.present? && @settings.api_key.blank? %>
+      <p class="ai-caution">The Post key could not be unlocked. Replace it or remove it to use deployment settings.</p>
+    <% end %>
+    <p><%= ai_connection_message %></p>
+    <% if @connection.in?(%i[failed stale listed]) %>
+      <p class="ai-note">Last check · <%= ai_check_date(@check.checked_at) %></p>
+    <% end %>
+    <% if @last_success %><p class="ai-note">Last successful Post request · <%= ai_check_date(@last_success) %></p><% end %>
+    <p>Weekly checks request the model list. They send no meeting content and cannot confirm billing or permission to generate drafts.</p>
+    <%= button_to "Test connection", check_admin_ai_management_path, class: "btn-secondary", disabled: @settings.api_key.blank? %>
+  </div>
+  <%= render "shared/section_header", label: "Models and pricing", heading_tag: :h2 %>
+  <div class="card ai-statement">
+    <% if @check.review_stale? %>
+      <p>Current prices and retirement notices need verification. Estimates use the prices included with this installation.</p>
+    <% else %>
+      <p>Weekly review · <%= ai_check_date(@check.reviewed_at) %></p>
+    <% end %>
+    <% if @changed_prices.any? %>
+      <p class="ai-caution">Ask the installation administrator to check rates for <%= @changed_prices.map { |id| ai_model_name(id) }.to_sentence %>. Published rates may have changed.</p>
+    <% end %>
+    <% @retirements.each do |id, date| %>
+      <p class="ai-caution">OpenAI lists <%= date %> as the shutdown date for <%= ai_model_name(id) %>. Arrange a tested replacement in Settings.</p>
+    <% end %>
+    <% if @models.any? %>
+    <dl>
+      <% @models.each do |stage, model| %>
+        <div><dt><%= AiSetting::STAGES[stage] %></dt><dd><%= ai_model_name(model) %>
+          <% if @missing.key?(stage) %><span class="ai-caution"> · Not listed</span><% end %></dd></div>
+      <% end %>
+    </dl>
+    <% else %><p>No active workflows.</p><% end %>
+    <% if @connection == :listed && @check.available.include?("gpt-6.3-astra") %>
+      <p>GPT 6.3 Astra is listed for this key. You can compare costs before accuracy testing.</p>
+    <% end %>
+    <% if @connection == :listed && @check.new_families.any? %>
+      <p>OpenAI also lists <%= @check.new_families.map { |id| ai_model_name(id) }.to_sentence %>. These options need review before this installation can use them.</p>
+    <% end %>
+    <%= link_to "Compare model costs", admin_ai_management_path(tab: "estimate", anchor: "compare"), class: "lnk" %>
+  </div>
+  <%= render "shared/section_header", label: "Officer handoff", heading_tag: :h2 %>
+  <%= form_with url: offices_admin_ai_management_path, method: :patch, class: "stacked-form" do |form| %>
+    <%= form.hidden_field :version, value: @settings.version, id: nil %>
+    <% {access_office_id: "Who manages OpenAI access?", billing_office_id: "Who checks the bill?"}.each do |field, label| %>
+      <div class="fl"><%= form.label field, label %>
+        <%= form.select field, options_for_select(@offices, @settings[field]), { include_blank: "Not assigned" }, class: "f" %></div>
+    <% end %>
+    <p>These reminders grant no permissions. At turnover, confirm the next officer can access the Post’s account, test a new key, then revoke the old key with OpenAI.</p>
+    <div class="btnrow"><%= form.submit "Save offices", class: "btn-secondary" %></div>
+  <% end %>
+  <%= render "shared/section_header", label: "Change key", heading_tag: :h2 %>
+  <% if Current.session.recently_authenticated? %>
+    <%= form_with url: credential_admin_ai_management_path, method: :patch, class: "stacked-form", data: { turbo: false }, autocomplete: "off" do |form| %>
+      <%= form.hidden_field :operation, value: "replace" %>
+      <%= form.hidden_field :version, value: @settings.version %>
+      <div class="fl">
+        <%= form.label :api_key, "New OpenAI API key" %>
+        <%= form.password_field :api_key, required: true, autocomplete: "new-password", maxlength: 512, class: "f", aria: { describedby: "key-info" } %>
+      </div>
+      <p id="key-info">We’ll check the key before replacing it. The encrypted Post key takes priority over deployment settings for all workflows. You won’t see the key again.</p>
+      <div class="btnrow"><%= form.submit "Test and save key", class: "btn-primary" %></div>
+    <% end %>
+    <% if @settings.api_key_ciphertext.present? %>
+      <%= button_to "Remove Post key", credential_admin_ai_management_path, method: :patch, params: { operation: "remove", version: @settings.version },
+            class: "btn-return", form: { data: { turbo_confirm: "Remove the Post key? AI will use the deployment key if available. Otherwise AI processing will stop." } } %>
+    <% end %>
+    <p class="ai-note">Replacing or removing a key here does not revoke it at OpenAI.</p>
+  <% else %>
+    <div class="stacked-form">
+      <% kind = { kind: "ai" } %>
+      <%= render "shared/confirm_session", setup: session.fetch(:ai_key_setup, {}), kind:,
+            cancel: button_to("Cancel", agent_access_reauthentication_path(kind), method: :delete, class: "lnk") %>
+    </div>
+  <% end %>
+</div>

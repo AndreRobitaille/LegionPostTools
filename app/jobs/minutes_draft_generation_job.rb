@@ -24,6 +24,7 @@ class MinutesDraftGenerationJob < ApplicationJob
     run.with_lock do
       return unless run.pending? || run.running?
 
+      AiAttempt.draft(run)&.record!({}, status: "failed", reason: category)
       run.update_columns(
         status: "failed",
         error_category: category,

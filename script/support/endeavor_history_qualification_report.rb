@@ -48,6 +48,11 @@ module EndeavorHistoryComparison
         missing = DISCOVERY_REFERENCES.to_h { |target, ids| [ target, ids - found.fetch(target, []) ] }.reject { |_, ids| ids.empty? }
         unexpected = found.except(*DISCOVERY_REFERENCES.keys).reject { |_, ids| ids.empty? }
         { "missing_reference_units" => missing, "negative_targets_with_claims" => unexpected }
+      when "verify_clean"
+        { "accepted_clean_candidate" => data["valid"] == true && data.fetch("issues").empty? }
+      when "full_search"
+        cited = data.fetch("items").flat_map { |item| item.fetch("facts").flat_map { |fact| fact.fetch("source_ids") } }
+        { "missing_reference_units" => DISCOVERY_REFERENCES.fetch(1) - cited }
       when "verify_discovery", "verify_summary", "verify_summary_recheck"
         expected = label.start_with?("verify_discovery/") ? SEEDED_DISCOVERY : SEEDED_SUMMARY
         cited = data.fetch("issues").flat_map { |issue| issue.fetch("source_ids") }

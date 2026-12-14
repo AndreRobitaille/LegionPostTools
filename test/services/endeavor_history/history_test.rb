@@ -30,6 +30,45 @@ class EndeavorHistoryTest < ActiveSupport::TestCase
     ENV["ENDEAVOR_HISTORY_ENABLED"] = @old_enabled
   end
 
+  test "the monthly gate stops even a queued refresh before any provider call" do
+    run = new_run
+    AiSetting.create!(organization: @organization, monthly_limit: 0)
+    EndeavorHistory::Processing.new(run, provider: @provider).call
+    assert_equal "monthly_budget", run.reload.error_category
+    assert_equal "declined", AiAttempt.sole.status
+    assert_empty @provider.calls
+    assert_empty run.steps
+    assert_empty @endeavor.history_editions
+  end
+
+  test "protected meeting funds stop manual work before dispatch including after a queued request" do
+    run = EndeavorHistory::Processing.request(@endeavor, requester: @manager)
+    AiSetting.create!(organization: @organization, monthly_limit: 10, meeting_reserve: 10)
+    EndeavorHistory::Processing.new(run, provider: @provider).call
+    assert_equal "meeting_reserve", run.reload.error_category
+    assert_predicate AiAttempt.sole, :project?
+    assert_equal run.id, AiAttempt.sole.task_id
+    assert_empty @provider.calls
+  end
+
+  test "incomplete history calls keep provider usage but no generated text" do
+    AiSetting.create!(organization: @organization, overrides: { discovery: { model: "gpt-6.2-sol", reasoning: "medium" } })
+    response = OpenAI::Responses::Response.new(id: "resp_safe", model: "gpt-6.2-sol", status: :incomplete,
+      usage: OpenAI::Responses::ResponseUsage.new(input_tokens: 100, output_tokens: 40, total_tokens: 140))
+    requests = []
+    client = Object.new
+    client.define_singleton_method(:responses) { self }
+    client.define_singleton_method(:create) { |**params| requests << params; response }
+    @provider = EndeavorHistory::Provider.new(client:)
+    assert_equal "incomplete", process.error_category
+    assert_equal "gpt-6.2-sol", requests.sole[:model]
+    assert_equal "medium", requests.sole.dig(:reasoning, :effort)
+    assert_equal 140, AiAttempt.sole.total_tokens
+    assert_equal "0.0006".to_d, AiAttempt.sole.estimated
+    assert_equal "failed", AiAttempt.sole.status
+    assert_not_includes AiAttempt.sole.attributes.to_json, "UNRELATED_CANARY"
+  end
+
   test "full source discovery publishes automatically and preserves unlinked reports and decisions" do
     digest = @revision.sha256
     run = process
@@ -299,6 +338,9 @@ class EndeavorHistoryTest < ActiveSupport::TestCase
     run = @endeavor.history_runs.recent.first
     EndeavorHistory::Processing.new(run, provider: @provider).call
     assert_equal "succeeded", run.reload.status
+    calls = AiAttempt.where(workflow: "history", source_id: run.id)
+    assert_equal [ meeting.id ], calls.distinct.pluck(:meeting_id)
+    assert_empty calls.where(project: true)
     assert_no_difference "EndeavorHistoryRun.count" do
       assert_no_enqueued_jobs(only: EndeavorHistoryJob) { EndeavorHistoryRefreshJob.perform_now(@endeavor.id, EndeavorHistory::Requests.latest(@endeavor)&.id) }
     end

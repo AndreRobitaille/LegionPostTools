@@ -2,11 +2,11 @@ require "bigdecimal"
 
 module EndeavorHistoryComparison
   # Private, exclusively locked ledger. Unknown costs keep their full reservation.
-  # OpenAI Standard short-context list prices, verified 2026-12-03.
+  # OpenAI Standard short-context list prices, verified 2026-12-14.
   class Ledger
     RATES = {
       "gpt-6-astra" => [ 10, 50, 1 ], "gpt-6.1-sol" => [ 2, 10, 0.1 ],
-      "gpt-6.2-astra" => [ 8, 40, 0.4 ], "gpt-6.2-sol" => [ 2, 10, 0.1 ]
+      "gpt-6.3-astra" => [ 8, 40, 0.4 ], "gpt-6.2-astra" => [ 8, 40, 0.4 ], "gpt-6.2-sol" => [ 2, 10, 0.1 ]
     }.freeze
     attr_accessor :label
     attr_reader :state, :resume

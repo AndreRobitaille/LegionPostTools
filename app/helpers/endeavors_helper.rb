@@ -96,6 +96,10 @@ module EndeavorsHelper
       "verification_failed" => "The generated update did not pass its source check. Review the findings or rerun with guidance.",
       "coverage" => "The generated update did not preserve all required source items or facts.",
       "ambiguous" => "The Endeavor match was ambiguous. Clarifying guidance may help.",
+      "meeting_reserve" => "The remaining allowance is protected for meetings. Ask an administrator to review the budget before retrying.",
+      "monthly_budget" => "The Post’s monthly AI allowance cannot cover this request. Ask an administrator to check the limit before retrying.",
+      "ai_unpriced" => "An administrator needs to check AI charges before you can retry.",
+      "ai_paused" => "An administrator has paused this AI workflow. You can continue manually.",
       "configuration" => "The AI provider configuration needs attention."
     }.fetch(category.to_s, "The history run could not finish (#{category.to_s.humanize.downcase}). Its sources and prior record are preserved.")
   end

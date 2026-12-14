@@ -1,0 +1,40 @@
+<% months = @spending.months %>
+<% peak = months.map(&:total).max %>
+<% current, prior = months %>
+<%= render "shared/section_header", label: "12 months of spending", heading_tag: :h2 %>
+<% if current.missing.positive? || prior.missing.positive? %>
+  <p>Some charges are still unknown. Compare these months after reviewing the outstanding requests.</p>
+<% elsif prior.calls.positive? && current.calls.positive? %>
+  <% delta = current.total - prior.total %>
+  <% project_change = current.projects - prior.projects %>
+  <p><strong><%= current.date.strftime("%B") %><%= " so far" if @report.current? %> · <%= delta.zero? ? "Same cost as" : "#{ai_money(delta.abs)} #{delta.positive? ? 'more' : 'less'} than" %> <%= prior.date.strftime("%B") %>.</strong>
+    <% if delta != 0 %>
+      <% label, amount = project_change.abs > (delta - project_change).abs ? ["Optional searches", project_change] : ["Other work", delta - project_change] %>
+      <%= label %> accounted for the largest change, <%= ai_money(amount.abs) %> <%= amount.positive? ? "more" : "less" %>.
+    <% end %>
+  </p>
+<% else %>
+  <p class="ai-note">A dash means no recorded requests. Select a month to review its costs.</p>
+<% end %>
+<div class="ai-legend">
+  <span>Meeting and other work</span><span>Optional searches</span>
+</div>
+<ol class="mrow-list ai-chart">
+  <% months.each do |month| %>
+    <li>
+      <% row = capture do %>
+        <span><%= month.date.strftime("%b %Y") %></span>
+        <span class="ai-bar" aria-hidden="true">
+          <span style="width:<%= ai_bar_width(month.routine, peak) %>%"></span>
+          <span style="width:<%= ai_bar_width(month.projects, peak) %>%"></span>
+        </span>
+        <strong><%= month.calls.zero? ? "—" : ai_money(month.calls == month.missing ? nil : month.total) %></strong>
+        <% if month.missing.positive? %><span class="ai-note"><%= month.missing %> awaiting cost</span><% end %>
+      <% end %>
+      <% if month.calls.positive? %>
+        <%= link_to row, admin_ai_management_path(tab: "usage", month: ai_month(month.date)), aria: { current: ("date" if month == current),
+          label: "#{month.date.strftime('%B %Y')}, #{ai_money(month.routine)} meeting and other work, #{ai_money(month.projects)} optional searches, #{month.missing} awaiting cost" } %>
+      <% else %><div><%= row %></div><% end %>
+    </li>
+  <% end %>
+</ol>

@@ -53,17 +53,15 @@ module MinutesDrafting
       result = if run.provider_response_id.present?
         provider.retrieve(response_id: run.provider_response_id)
       else
-        provider.draft(
-          input: Prompt.input(minutes:, source_document:),
-          schema: Prompt.schema,
-          safety_identifier: Digest::SHA256.hexdigest("legion-minutes-user:#{requester.id}")
-        )
+        submit(run, source_document)
       end
       persist_provider_metadata!(run, result.run_attributes)
       raise MinutesDraftProviders::Error.new(category: "timeout") if deadline_exceeded?(run)
 
       persist_result!(run, result, source_document) unless result.is_a?(MinutesDraftProviders::Pending)
       run
+    rescue AiAttempt::Declined => error
+      fail_run!(run, category: error.message)
     rescue MinutesDraftProviders::Error => error
       return run if retry_poll?(run, error)
 
@@ -85,13 +83,26 @@ module MinutesDrafting
       raise MinutesDraftProviders::Error.new(category: "source_unavailable") unless transcript&.source_available?
     end
 
+    def submit(run, source_document)
+      input = Prompt.input(minutes:, source_document:)
+      schema = Prompt.schema
+      AiAttempt.reserve!(organization: minutes.organization, workflow: "minutes", stage: "minutes", meeting_id: minutes.meeting_id,
+        actor_id: run.requested_by_id, source_id: run.id, purpose: run.retry_of_id ? "retry" : "meeting",
+        model: run.model, reasoning: run.reasoning_effort,
+        input_bound: input.bytesize + Prompt::DEVELOPER_PROMPT.bytesize + JSON.generate(schema).bytesize,
+        output_bound: MinutesDraftProviders::Openai::MAX_OUTPUT_TOKENS).check!
+      provider.draft(input:, schema:, model: run.model, reasoning: run.reasoning_effort,
+        safety_identifier: Digest::SHA256.hexdigest("legion-minutes-user:#{requester.id}"))
+    end
+
     def create_run!(source_document)
+      configuration = AiSetting.for(minutes.organization).configuration("minutes")
       minutes.draft_runs.create!(
         meeting_transcript: transcript,
         requested_by: requester,
         provider: MinutesDraftProviders::Openai::PROVIDER,
-        model: MinutesDraftProviders::Openai::MODEL,
-        reasoning_effort: MinutesDraftProviders::Openai::REASONING_EFFORT,
+        model: configuration.fetch("model"),
+        reasoning_effort: configuration.fetch("reasoning"),
         text_verbosity: MinutesDraftProviders::Openai::TEXT_VERBOSITY,
         prompt_version: Prompt::VERSION,
         prompt_sha256: Prompt.sha256,
@@ -128,6 +139,7 @@ module MinutesDrafting
         return unless run.running? && run.provider_status.nil?
 
         run.update!(provider_metadata)
+        AiAttempt.draft(run)&.record!(provider_metadata, status: "pending")
       end
     end
 
@@ -144,6 +156,7 @@ module MinutesDrafting
           validate_source!
           validate_run_source!(run)
           suggestions.each { |attributes| persist_suggestion!(run, attributes, source_document) }
+          AiAttempt.draft(run)&.record!({}, status: "succeeded")
           run.update!(
             status: "succeeded",
             completed_at: Time.current
@@ -293,6 +306,7 @@ module MinutesDrafting
         return run unless run.pending? || run.running?
 
         metadata = run.provider_status.nil? ? provider_metadata.merge(cancellation || {}) : {}
+        AiAttempt.draft(run)&.record!(metadata, status: "failed", reason: category)
         run.update_columns(
           **metadata,
           status: "failed",

@@ -70,6 +70,7 @@ module EndeavorHistory
         metadata["retry_of_id"] = retry_run.id if retry_run
         metadata["attestation_request_id"] = attestation_request.id if attestation_request
         if attestation_request && !recovery
+          metadata["trigger_revision_id"] = attestation_request.metadata["revision_id"]
           metadata["revision_ids"] = Requests.revision_ids(endeavor, manifest)
           metadata["shared_discovery"] = attestation_request.metadata["shared_discovery"]
           metadata["shared_revision_id"] = attestation_request.metadata["revision_id"] if metadata["shared_discovery"]
@@ -373,7 +374,7 @@ module EndeavorHistory
         record_reuse(stage, "run_id" => prior_run.id, "input_sha256" => step["input_sha256"])
         return step.fetch("data")
       end
-      index = nil
+      index = attempt = nil
       @endeavor.organization.with_lock do
         @run.reload
         raise Error, "superseded" unless @run.status == "running"
@@ -386,9 +387,23 @@ module EndeavorHistory
           end
         raise Error, "daily_budget" if used + reserved > Config.daily_token_budget
         index = @run.steps.length
+        signature = Config.stage_signature(stage)
+        configuration = signature.slice("model", "reasoning")
+        unless configuration["model"] == @run.manifest.dig("configuration", "models", stage) &&
+            configuration["reasoning"] == @run.manifest.dig("configuration", "reasoning", stage)
+          raise Error, "source_changed"
+        end
+        attempt = AiAttempt.reserve!(organization: @endeavor.organization, actor_id: @run.requested_by_id, workflow: "history",
+          meeting_id: trigger_meeting_id, project: @request["trigger"].in?(%w[manual backfill]),
+          task_id: @request["retry_root_id"] || @run.id,
+          stage:, source_id: @run.id, sequence: index, purpose: purpose(input), model: configuration["model"], reasoning: configuration["reasoning"],
+          input_bound: reserved - Config.max_output_tokens, output_bound: Config.max_output_tokens)
+        next if attempt.status == "declined"
+
+        @provider.configuration = configuration if @provider.respond_to?(:configuration=)
         step = { "stage" => stage, "input_sha256" => Sources.digest(input),
-          "total_tokens" => reserved, "reserved" => true, "at" => Time.current.iso8601, "reasoning" => Config.reasoning(stage),
-          "configuration_sha256" => Sources.digest(Config.stage_signature(stage)), "model" => Config.model(stage) }
+          "total_tokens" => reserved, "reserved" => true, "at" => Time.current.iso8601, "reasoning" => configuration["reasoning"],
+          "configuration_sha256" => Sources.digest(signature), "model" => configuration["model"] }
         repair_scope = input["repair_findings"]&.fetch("scope", "whole_batch") if stage == "shared_discovery"
         repair_scope = input["recheck_after_repair"] if stage == "verify_shared_discovery"
         if repair_scope
@@ -397,7 +412,11 @@ module EndeavorHistory
         end
         @run.update!(steps: @run.steps + [ step ], heartbeat_at: Time.current)
       end
-      result = @provider.call(stage: stage, input: input, schema: schema)
+      attempt.check!
+      result = @provider.call(stage: stage, input: input, schema: schema) do |metadata|
+        attempt.record!(metadata, status: "pending")
+      end
+      attempt.record!(result, status: "succeeded")
       @run.with_lock do
         # Completing the Endeavor can stop the run while a provider call is in flight.
         raise Error, "superseded" if @run.terminal?
@@ -409,6 +428,31 @@ module EndeavorHistory
         @run.update!(steps: steps, heartbeat_at: Time.current)
       end
       result.fetch("data")
+    rescue AiAttempt::Declined => error
+      raise Error, error.message
+    rescue Error => error
+      attempt&.record!({}, status: "failed", reason: error.category)
+      raise
+    end
+
+    def trigger_meeting_id
+      return unless @request["trigger"] == "attestation"
+
+      @trigger_meeting_id ||= begin
+        revision = @request["trigger_revision_id"] || @request["shared_revision_id"] ||
+          @endeavor.history_events.find_by(id: @request["attestation_request_id"], action: "attestation_requested")&.metadata&.fetch("revision_id", nil)
+        MinutesRevision.joins(:meeting_minutes).where(id: revision, meeting_minutes: { organization_id: @endeavor.organization_id })
+          .pick("meeting_minutes.meeting_id")
+      end
+    end
+
+    def purpose(input)
+      return "repair" if input["repair_findings"] || input["recheck_after_repair"]
+      return "retry" if @request["retry_of_id"]
+      return "historical" if @request["trigger"] == "backfill"
+      return "refresh" if @request["refresh"] || @request["trigger"] == "manual"
+
+      "attestation"
     end
 
     def ensure_current!

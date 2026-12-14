@@ -4,19 +4,20 @@ module MinutesDraftProviders
     REASONING_EFFORT = ENV.fetch("OPENAI_MINUTES_REASONING_EFFORT", "high")
     TEXT_VERBOSITY = ENV.fetch("OPENAI_MINUTES_TEXT_VERBOSITY", "medium")
     TIMEOUT_SECONDS = Integer(ENV.fetch("OPENAI_MINUTES_TIMEOUT_SECONDS", "60"))
+    MAX_OUTPUT_TOKENS = 20_000
     PROVIDER = "openai"
 
     def initialize(client: nil)
       @client = client
     end
 
-    def draft(input:, schema:, safety_identifier:)
+    def draft(input:, schema:, safety_identifier:, model: MODEL, reasoning: REASONING_EFFORT)
       with_provider_errors do
         response = client.responses.create(
-          model: MODEL,
+          model: model,
           instructions: MinutesDrafting::Prompt::DEVELOPER_PROMPT,
           input: input,
-          reasoning: { effort: REASONING_EFFORT },
+          reasoning: { effort: reasoning },
           prompt_cache_options: { mode: :explicit },
           text: {
             format: {
@@ -32,7 +33,7 @@ module MinutesDraftProviders
           background: true,
           store: false,
           truncation: :disabled,
-          max_output_tokens: 20_000,
+          max_output_tokens: MAX_OUTPUT_TOKENS,
           safety_identifier: safety_identifier
         )
         result_for(response)
@@ -142,10 +143,10 @@ module MinutesDraftProviders
 
     def client
       @client ||= begin
-        token = Rails.application.credentials.openai_access_token.presence || ENV["OPENAI_ACCESS_TOKEN"].presence || ENV["OPENAI_API_KEY"].presence
+        token = AiSetting.for.api_key
         raise Error.new(category: "configuration") if token.blank?
 
-        OpenAI::Client.new(api_key: token, log_level: :off, max_retries: 0, timeout: TIMEOUT_SECONDS)
+        Ai::Connection.client(token, timeout: TIMEOUT_SECONDS)
       end
     end
   end

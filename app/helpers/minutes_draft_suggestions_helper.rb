@@ -87,6 +87,9 @@ module MinutesDraftSuggestionsHelper
 
   def minutes_draft_error_message(run)
     {
+      "monthly_budget" => "The Post’s monthly AI allowance cannot cover this request. Ask an administrator to check the limit before retrying.",
+      "ai_unpriced" => "An administrator needs to check AI charges before you can retry.",
+      "ai_paused" => "An administrator has paused this AI workflow. You can continue manually.",
       "configuration" => "OpenAI is not configured for this installation. Continue manually or ask an administrator to check the encrypted credential.",
       "timeout" => "OpenAI did not finish in time. Retry the draft or continue manually.",
       "rate_limit" => "OpenAI is temporarily busy for this API project. Retry later or continue manually.",

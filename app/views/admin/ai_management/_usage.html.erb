@@ -1,0 +1,111 @@
+<% limit = @settings.monthly_limit if @report.current? %>
+<% rows = @report.by_workflow.index_by(&:first) %>
+<% attention = @report.attention %>
+<div class="ai-columns ai-history">
+  <section class="ai-summary">
+    <%= render "shared/section_header", label: @report.period.strftime("%B %Y"), heading_tag: :h2 %>
+    <div class="card ai-statement">
+      <p class="ai-caption">Recorded cost</p>
+      <strong class="ai-amount"><%= ai_money(@report.spent) %></strong>
+      <% if @report.current? %><p><%= ai_money(@report.today_cost) %> today</p><% end %>
+      <dl>
+        <div><dt>Estimated</dt><dd><%= ai_money(@report.spent - @report.confirmed) %></dd></div>
+        <div><dt>Confirmed</dt><dd><%= ai_money(@report.confirmed) %></dd></div>
+        <div><dt>Still held</dt><dd><%= ai_money(@report.held) %></dd></div>
+      </dl>
+      <% if @report.unknown.positive? %>
+        <p class="ai-caution"><%= pluralize(@report.unknown, "call") %> without a known cost or hold. Totals are incomplete.</p>
+      <% end %>
+      <% if @report.current? %>
+        <% if limit %>
+          <% balance = limit - @report.committed %>
+          <div class="ai-bar" aria-hidden="true">
+            <span style="width:<%= ai_bar_width(@report.spent, limit) %>%"></span>
+            <span style="width:<%= ai_bar_width(@report.held, limit) %>%"></span>
+          </div>
+          <p><strong><%= ai_money([balance, 0].max) %> left</strong> of <%= ai_money(limit) %></p>
+          <% if @report.unknown.positive? || balance <= 0 %>
+            <p class="ai-caution">New AI requests are stopped. Review charges and the limit.</p>
+          <% elsif @report.committed >= limit * 0.8.to_d %>
+            <p class="ai-caution">At least 80% of this month’s limit is used or held.</p>
+          <% end %>
+        <% else %>
+          <p>No monthly limit set.</p>
+        <% end %>
+        <%= link_to limit ? "Change limit" : "Set a monthly limit", admin_ai_management_path(tab: "settings"), class: "lnk" %>
+      <% end %>
+    </div>
+    <p class="ai-note">Estimates use Standard rates. Holds cover requests awaiting a cost. Only charges checked against a bill are confirmed.</p>
+    <% if @spending.months.first.calls.positive? %>
+      <% reviews = @spending.reviews %>
+      <% seconds = @spending.seconds %>
+      <%= render "shared/section_header", label: "Results this month", heading_tag: :h2 %>
+      <div class="card ai-statement">
+        <strong><%= @spending.successes %> of <%= @spending.months.first.calls %> requests succeeded</strong>
+        <dl>
+          <div><dt>Failed requests</dt><dd><%= @spending.failed_calls.count %></dd></div>
+          <div><dt>Known cost of failures</dt><dd><%= ai_money(@spending.failed_calls.sum(AiAttempt::EXPENSE)) %></dd></div>
+          <div><dt>Repairs and retries</dt><dd><%= @spending.retries %></dd></div>
+          <% if seconds %><div><dt>Average draft time</dt><dd><%= seconds %> sec</dd></div><% end %>
+        </dl>
+        <% if reviews.any? %>
+          <strong>Draft suggestions</strong>
+          <dl>
+            <% { "used" => "Used", "edited" => "Edited", "discarded" => "Discarded", "unreviewed" => "Not reviewed" }.each do |state, label| %>
+              <div><dt><%= label %></dt><dd><%= reviews.fetch(state, 0) %></dd></div>
+            <% end %>
+          </dl>
+        <% end %>
+        <p class="ai-note">A successful request can still need corrections. Edits alone don’t tell us whether the draft was accurate.</p>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="ai-work">
+    <div class="ai-trends"><%= render "trends" %></div>
+    <%= render "shared/section_header", label: "Post work", heading_tag: :h2 %>
+    <div class="mrow-list">
+      <% @settings.available_workflows.keys.union(rows.keys).each do |workflow| %>
+        <% _, count, tokens, cost, missing = rows[workflow] %>
+        <%= link_to ai_activity_path(workflow:), class: "mrow catrow ai-line" do %>
+          <span>
+            <strong><%= AiSetting::WORKFLOWS.fetch(workflow) %></strong>
+            <span class="ai-note">
+              <% if count %>
+                <%= pluralize(count, "call") %> · <%= tokens ? "#{number_with_delimiter(tokens)} reported tokens" : "Tokens unknown" %>
+                <% if missing.positive? %> · <%= missing %> awaiting cost<% end %>
+              <% else %>No calls this month<% end %>
+            </span>
+          </span>
+          <strong><%= count ? ai_money(cost) : "—" %> ›</strong>
+        <% end %>
+      <% end %>
+    </div>
+    <div class="ai-links">
+      <% if attention.positive? %>
+        <%= link_to "Needs attention (#{attention})", ai_activity_path(filter: "attention"), class: "lnk ai-caution" %>
+      <% end %>
+      <%= link_to "Review calls of $1 or more", ai_activity_path(filter: "expensive"), class: "lnk" %>
+    </div>
+    <%= render "shared/section_header", label: "Costs by meeting and project", heading_tag: :h2 %>
+    <p class="ai-note">Select a row to see its requests, checks and retries. The amount on the right covers only the selected month. Shared updates count once.</p>
+    <div class="mrow-list ai-work-list">
+      <% @spending.work.each do |work| %>
+        <%= link_to ai_activity_path(work: work.key.join("-")), class: "mrow catrow ai-line" do %>
+          <span>
+            <strong><% if work.meeting %>
+              <%= work.meeting.meeting_body.name %> · <%= ai_check_date(work.meeting.starts_at) %>
+            <% elsif work.project_id %>History search #<%= work.project_id %>
+            <% else %><%= AiSetting::WORKFLOWS[work.key.first] %> · Run #<%= work.key.last %><% end %></strong>
+            <span class="ai-note"><%= pluralize(work.count, "request") %> · <%= work.retries %> retries or repairs · Last result <%= work.status %></span>
+            <% if work.month != work.whole %><span class="ai-note">Across months · <%= ai_money(work.whole) %> recorded</span><% end %>
+            <% if work.missing.positive? %><span class="ai-note"><%= work.missing %> awaiting cost</span><% end %>
+          </span>
+          <strong><%= ai_money(work.month) %> ›</strong>
+        <% end %>
+      <% end %>
+      <% if @spending.work.empty? %><div class="mrow">No requests recorded this month.</div><% end %>
+    </div>
+    <p class="ai-note">Months follow the Post’s local time. Earlier records may have incomplete usage. Amounts are in US dollars.</p>
+  </section>
+</div>
