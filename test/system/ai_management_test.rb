@@ -2,6 +2,10 @@ require "application_system_test_case"
 
 class AiManagementTest < ApplicationSystemTestCase
   test "an administrator reviews a hold, manages the limit and pauses new drafts on a phone" do
+    deployed = YAML.safe_load_file(Rails.root.join("config/deploy.yml")).dig("env", "clear")
+      .select { |key, _| key.start_with?("OPENAI_ENDEAVOR_", "ENDEAVOR_HISTORY_") }
+    previous = ENV.to_h.slice(*deployed.keys)
+    ENV.update(deployed)
     org = Organization.create!(name: "Harbor Post 204", unit_type: "american_legion_post", timezone: "America/Chicago")
     Installation.singleton.update!(setup_completed_at: Time.current)
     person = Person.create!(first_name: "Morgan", last_name: "Reed")
@@ -34,11 +38,23 @@ class AiManagementTest < ApplicationSystemTestCase
     assert_equal 3, settings.reload.monthly_limit
     find("summary", text: "Minutes drafts").click
     select "Pause", from: "minutes_state"
-    select "gpt-6.2-sol", from: "minutes_model"
+    select "GPT 6.2 Sol", from: "minutes_model"
     check_layout("settings")
     click_button "Save workflow"
     assert_text "Workflow settings saved"
     assert_equal [ "minutes" ], settings.reload.paused
+    find("summary", text: "Endeavor history").click
+    %w[discovery verify_discovery verify_shared_discovery].each do |stage|
+      assert_select "#{stage}_model", selected: "GPT 6.3 Astra · Default"
+      assert_select "#{stage}_reasoning", selected: "Medium · Default"
+    end
+    assert_select "shared_discovery_model", selected: "GPT 6.2 Sol · Default"
+    [ 1300, 390, 320 ].each do |width|
+      page.current_window.resize_to(width, 1150)
+      page.execute_script("document.querySelector('#history_state').closest('details').scrollIntoView()")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+      capture_system_screenshot("astra-defaults-#{width}")
+    end
     click_link "OpenAI key"
     assert_field "New OpenAI API key", with: ""
     check_layout("provider")
@@ -49,6 +65,7 @@ class AiManagementTest < ApplicationSystemTestCase
     assert_text "Run #14"
     assert_no_text "Run #32"
   ensure
+    deployed&.each_key { |key| ENV[key] = previous[key] }
     page.current_window.resize_to(1400, 1100)
   end
 
@@ -93,7 +110,7 @@ class AiManagementTest < ApplicationSystemTestCase
       visit admin_ai_management_path
       assert_text "Scheduled meetings fit"
       assert_text "Post Executive Committee"
-      assert_text "Keep the current model"
+      assert_text "GPT 6.3 Astra at medium effort"
       check_layout("plan")
       click_link "Spending history"
       assert_text "Optional searches"
@@ -120,7 +137,7 @@ class AiManagementTest < ApplicationSystemTestCase
       click_button "Compare costs"
       assert_current_path(/#comparison-cost\z/, url: true)
       assert_text "less at the same usage"
-      assert_text "For comparison only"
+      assert_text "Tested on sample Post meetings at medium effort"
       assert page.evaluate_script("document.querySelector('#comparison-cost').getBoundingClientRect().top < window.innerHeight")
       capture_system_screenshot("ai-compare-320")
       click_link "Plan ahead"

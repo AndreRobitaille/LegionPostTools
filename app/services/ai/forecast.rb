@@ -91,11 +91,6 @@ module Ai
       Comparison.new(stage, model, pairs.sum(&:first), pairs.sum(&:last), pairs.size, rows.size - pairs.size)
     end
 
-    def astra_preview
-      stages = models.select { |_stage, model| model == "gpt-6-astra" }.keys & %w[verify_shared_discovery discovery verify_discovery]
-      stages.map { |stage| compare(stage, "gpt-6.3-astra") }.select { |row| row.included.positive? }.max_by(&:difference)
-    end
-
     def typical_hold
       @typical_hold ||= @recent.where(stage: "minutes", model: models["minutes"], status: "succeeded").maximum(:reservation) if models["minutes"]
     end

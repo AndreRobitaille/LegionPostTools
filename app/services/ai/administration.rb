@@ -39,7 +39,7 @@ module Ai
         choices = settings.stages(workflow).keys.index_with do |stage|
           choice = selections.fetch(stage, {}).slice("model", "reasoning")
           raise Invalid, "Choose a supported model and reasoning level." unless
-            (Ai::Pricing.selectable + [ "" ]).include?(choice["model"]) && (AiSetting::EFFORTS + [ "" ]).include?(choice["reasoning"])
+            (Ai::Pricing.selectable(stage) + [ "" ]).include?(choice["model"]) && (AiSetting::EFFORTS + [ "" ]).include?(choice["reasoning"])
 
           choice.compact_blank
         end

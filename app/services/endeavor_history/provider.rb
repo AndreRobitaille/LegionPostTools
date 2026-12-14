@@ -19,7 +19,7 @@ module EndeavorHistory
       serialized = JSON.generate(self.class.wire_input(stage, input))
       raise Error, "input_limit" if serialized.bytesize > Config.max_input_bytes
       response = client.responses.create(
-        model: configuration.fetch("model"), instructions: Prompt.instructions(stage), input: serialized,
+        model: configuration.fetch("model"), instructions: Prompt.instructions(stage, model: configuration.fetch("model")), input: serialized,
         reasoning: { effort: configuration.fetch("reasoning") },
         prompt_cache_options: { mode: :explicit },
         text: { format: { type: :json_schema, name: "endeavor_#{stage}", strict: true, schema: Schemas.provider_schema(stage, schema) }, verbosity: :low },

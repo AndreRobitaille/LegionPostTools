@@ -34,17 +34,16 @@
                 <%= select_tag :state, options_for_select([["Allow", "on"], ["Pause", "paused"]], paused ? "paused" : "on"), id: "#{workflow}_state", class: "f" %>
               </div>
               <% unless installed %><p class="ai-note">Deployment settings keep this workflow off even if you select Allow.</p><% end %>
-              <p class="ai-note">Model and reasoning changes can affect cost and quality. Defaults follow the installation.</p>
+              <p class="ai-note">The selected options apply to new requests. Choose Default to follow this installation’s settings. Higher reasoning can increase cost and wait time.</p>
               <% @settings.stages(workflow).each do |stage, name| %>
-                <% defaults = AiSetting.new.configuration(stage) %>
                 <fieldset>
                   <legend><%= name %></legend>
                   <div class="ai-controls">
-                    <% { "model" => Ai::Pricing.selectable, "reasoning" => AiSetting::EFFORTS }.each do |field, options| %>
+                    <% %w[model reasoning].each do |field| %>
                       <div class="fl">
                         <% id = "#{stage}_#{field}" %>
                         <%= label_tag id, field.humanize %>
-                        <%= select_tag "choices[#{stage}][#{field}]", options_for_select(options, @settings.overrides.dig(stage, field)), include_blank: "Default (#{defaults[field]})", id:, class: "f" %>
+                        <%= select_tag "choices[#{stage}][#{field}]", ai_setting_options(stage, field), id:, class: "f" %>
                       </div>
                     <% end %>
                   </div>

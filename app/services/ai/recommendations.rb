@@ -1,24 +1,17 @@
 module Ai
   # Publish evidence per task. Being listed or cheaper alone is not a recommendation.
   class Recommendations
+    ASTRA = [ EndeavorHistory::Astra63::MODEL, EndeavorHistory::Astra63::EFFORT ].freeze
     TESTED = {
       "minutes" => [ "gpt-6.2-sol", "high" ],
       "shared_discovery" => [ "gpt-6.2-sol", "high" ],
-      "verify_shared_discovery" => [ "gpt-6-astra", "high" ]
+      "discovery" => ASTRA,
+      "verify_discovery" => ASTRA,
+      "verify_shared_discovery" => ASTRA
     }.freeze
 
     def initialize(settings, forecast, check, connection)
       @settings, @forecast, @check, @connection = settings, forecast, check, connection
-    end
-
-    def preview
-      return unless @connection == :listed && !@check.review_stale?
-
-      row = @forecast.astra_preview
-      return unless row && row.difference.positive? && row.missing.zero?
-      return unless comparable?(@forecast.models[row.stage], row.model)
-
-      row
     end
 
     def saving

@@ -380,14 +380,15 @@ module EndeavorHistory
         raise Error, "superseded" unless @run.status == "running"
         raise Error, "call_budget" if @run.steps.length >= Config.max_calls
         # Reserve conservatively before making a paid call, including responses lost to timeouts.
-        reserved = serialized.bytesize + Prompt.instructions(stage).bytesize + JSON.generate(Schemas.provider_schema(stage, schema)).bytesize + Config.max_output_tokens
+        signature = Config.stage_signature(stage)
+        instructions = Prompt.instructions(stage, model: signature.fetch("model"))
+        reserved = serialized.bytesize + instructions.bytesize + JSON.generate(Schemas.provider_schema(stage, schema)).bytesize + Config.max_output_tokens
         used = EndeavorHistoryRun.joins(:endeavor).where(endeavors: { organization_id: @endeavor.organization_id })
           .where(updated_at: Time.current.beginning_of_day..).sum do |run|
             run.steps.sum { |step| step["at"] && Time.iso8601(step["at"]) >= Time.current.beginning_of_day ? step.fetch("total_tokens", 0).to_i : 0 }
           end
         raise Error, "daily_budget" if used + reserved > Config.daily_token_budget
         index = @run.steps.length
-        signature = Config.stage_signature(stage)
         configuration = signature.slice("model", "reasoning")
         unless configuration["model"] == @run.manifest.dig("configuration", "models", stage) &&
             configuration["reasoning"] == @run.manifest.dig("configuration", "reasoning", stage)

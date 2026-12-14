@@ -10,11 +10,15 @@ module EndeavorHistory
     end
 
     def deployment_model(stage)
-      default_stage = model_stage(stage)
-      default = %w[summary verify_summary].include?(default_stage) ? "gpt-6.1-sol" : "gpt-6-astra"
+      default = case stage
+      when "summary", "verify_summary" then "gpt-6.1-sol"
+      when "shared_discovery" then "gpt-6-astra"
+      else Astra63::MODEL
+      end
       configured = ENV.fetch("OPENAI_ENDEAVOR_MODEL", default)
       stage_setting(stage, "MODEL", configured)
     end
+
     def max_input_bytes = Integer(ENV.fetch("ENDEAVOR_HISTORY_MAX_INPUT_BYTES", "180000"))
     def max_output_tokens = Integer(ENV.fetch("ENDEAVOR_HISTORY_MAX_OUTPUT_TOKENS", "24000"))
     def max_calls = Integer(ENV.fetch("ENDEAVOR_HISTORY_MAX_CALLS", "40"))
@@ -22,7 +26,13 @@ module EndeavorHistory
     def reasoning(stage) = AiSetting.for.configuration(stage).fetch("reasoning")
 
     def deployment_reasoning(stage)
-      default = stage == "summary" && deployment_model(stage) == "gpt-6-astra" ? "medium" : "high"
+      default = if Astra63::PROMPTS.key?(stage) && deployment_model(stage) == Astra63::MODEL
+        Astra63::EFFORT
+      elsif stage == "summary" && deployment_model(stage) == "gpt-6-astra"
+        "medium"
+      else
+        "high"
+      end
       value = stage_setting(stage, "REASONING", default)
       raise Error, "configuration" unless %w[low medium high xhigh max].include?(value)
       value
@@ -47,8 +57,9 @@ module EndeavorHistory
 
     def stage_signature(stage)
       schema = Schemas.provider_schema(stage)
-      AiSetting.for.configuration(stage).merge("instructions_sha256" => Digest::SHA256.hexdigest(Prompt.instructions(stage)),
-        "schema_sha256" => Sources.digest(schema))
+      choice = AiSetting.for.configuration(stage)
+      instructions = Prompt.instructions(stage, model: choice.fetch("model"))
+      choice.merge("instructions_sha256" => Digest::SHA256.hexdigest(instructions), "schema_sha256" => Sources.digest(schema))
     end
   end
 end

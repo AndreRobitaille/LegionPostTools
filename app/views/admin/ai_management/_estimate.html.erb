@@ -82,7 +82,7 @@
           <% if (profile = Ai::Recommendations::TESTED[@stage]) && profile.first == @model %>
             <p>Tested on sample Post meetings at <%= profile.last %> effort. Check dollar amounts, conditions and vote outcomes after a change. Restore the previous choice in Settings if needed.</p>
           <% end %>
-          <% if Ai::Pricing::COMPARISON_ONLY.include?(@model) %><p>For comparison only. Accuracy hasn’t been tested for this Post workflow.</p><% end %>
+          <% unless Ai::Pricing.selectable(@stage).include?(@model) %><p>For comparison only. Accuracy hasn’t been tested for this Post workflow.</p><% end %>
           <% if @check.price_changes.intersect?([@model, @settings.configuration(@stage)["model"]]) %><p class="ai-caution">Published prices may differ. Check with the installation administrator before changing models.</p><% end %>
           <% if @check.retirements[@model] %><p class="ai-caution">OpenAI lists a shutdown date of <%= @check.retirements[@model] %> for this model.</p><% end %>
           <% if @connection == :listed && !@check.available.include?(@model) %><p class="ai-caution">OpenAI did not list this model for your key.</p><% end %>

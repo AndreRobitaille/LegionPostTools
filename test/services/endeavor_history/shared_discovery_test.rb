@@ -31,6 +31,18 @@ class EndeavorHistorySharedDiscoveryTest < ActiveSupport::TestCase
     end
   end
 
+  test "shared reuse follows the shared verifier when individual settings differ" do
+    settings = AiSetting.create!(organization: @organization, overrides: {
+      "verify_discovery" => { "model" => "gpt-6-astra", "reasoning" => "high" }
+    })
+    run = process(@show)
+    result = EndeavorHistoryDiscovery.sole.result
+    reuse = EndeavorHistory::Reuse.new(run)
+    assert_equal result, reuse.verified("shared_discovery", result.input)
+    settings.update!(overrides: { "verify_shared_discovery" => { "reasoning" => "high" } })
+    assert_nil reuse.verified("shared_discovery", result.input)
+  end
+
   test "one shared pair publishes linked and untagged active histories with negative coverage" do
     original = @revision.reload.attributes
     runs = [ @show, @picnic, @unrelated ].map { |endeavor| process(endeavor) }
