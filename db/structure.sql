@@ -435,6 +435,179 @@ ALTER SEQUENCE public.agent_api_executions_id_seq OWNED BY public.agent_api_exec
 
 
 --
+-- Name: ai_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_attempts (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    actor_id bigint,
+    workflow character varying NOT NULL,
+    stage character varying NOT NULL,
+    purpose character varying NOT NULL,
+    model character varying NOT NULL,
+    status character varying NOT NULL,
+    reasoning character varying,
+    reason character varying,
+    request_id character varying,
+    response_id character varying,
+    source_id bigint NOT NULL,
+    sequence integer DEFAULT 0 NOT NULL,
+    period date NOT NULL,
+    rates jsonb DEFAULT '{}'::jsonb NOT NULL,
+    reservation numeric(18,9),
+    estimated numeric(18,9),
+    confirmed numeric(18,9),
+    input_tokens integer,
+    output_tokens integer,
+    cached_input_tokens integer,
+    cache_write_tokens integer,
+    reasoning_tokens integer,
+    total_tokens integer,
+    historical boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    meeting_id bigint,
+    task_id bigint,
+    project boolean DEFAULT false NOT NULL,
+    CONSTRAINT chk_rails_6bcd243d6d CHECK (((reservation >= (0)::numeric) AND (estimated >= (0)::numeric) AND (confirmed >= (0)::numeric)))
+);
+
+
+--
+-- Name: ai_attempts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ai_attempts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ai_attempts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ai_attempts_id_seq OWNED BY public.ai_attempts.id;
+
+
+--
+-- Name: ai_model_checks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_model_checks (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    key_stamp character varying,
+    checked_at timestamp(6) without time zone,
+    listed_at timestamp(6) without time zone,
+    reviewed_at timestamp(6) without time zone,
+    review_attempted_at timestamp(6) without time zone,
+    available character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    price_changes character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    retirements jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: ai_model_checks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ai_model_checks_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ai_model_checks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ai_model_checks_id_seq OWNED BY public.ai_model_checks.id;
+
+
+--
+-- Name: ai_setting_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_setting_changes (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    actor_id bigint NOT NULL,
+    action character varying NOT NULL,
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: ai_setting_changes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ai_setting_changes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ai_setting_changes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ai_setting_changes_id_seq OWNED BY public.ai_setting_changes.id;
+
+
+--
+-- Name: ai_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_settings (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    monthly_limit numeric(12,2),
+    paused character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    overrides jsonb DEFAULT '{}'::jsonb NOT NULL,
+    api_key_ciphertext text,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    meeting_reserve numeric(12,2) DEFAULT 0.0 NOT NULL,
+    access_office_id bigint,
+    billing_office_id bigint,
+    CONSTRAINT ai_settings_protected_allowance CHECK (((meeting_reserve >= (0)::numeric) AND ((meeting_reserve = (0)::numeric) OR ((monthly_limit IS NOT NULL) AND (meeting_reserve <= monthly_limit))))),
+    CONSTRAINT chk_rails_9c509b383b CHECK ((monthly_limit >= (0)::numeric))
+);
+
+
+--
+-- Name: ai_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ai_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ai_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ai_settings_id_seq OWNED BY public.ai_settings.id;
+
+
+--
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3432,6 +3605,34 @@ ALTER TABLE ONLY public.agent_api_executions ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: ai_attempts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_attempts ALTER COLUMN id SET DEFAULT nextval('public.ai_attempts_id_seq'::regclass);
+
+
+--
+-- Name: ai_model_checks id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_model_checks ALTER COLUMN id SET DEFAULT nextval('public.ai_model_checks_id_seq'::regclass);
+
+
+--
+-- Name: ai_setting_changes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_setting_changes ALTER COLUMN id SET DEFAULT nextval('public.ai_setting_changes_id_seq'::regclass);
+
+
+--
+-- Name: ai_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_settings ALTER COLUMN id SET DEFAULT nextval('public.ai_settings_id_seq'::regclass);
+
+
+--
 -- Name: buddy_address_reviews id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -4003,6 +4204,38 @@ ALTER TABLE ONLY public.agent_access_tokens
 
 ALTER TABLE ONLY public.agent_api_executions
     ADD CONSTRAINT agent_api_executions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ai_attempts ai_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_attempts
+    ADD CONSTRAINT ai_attempts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ai_model_checks ai_model_checks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_model_checks
+    ADD CONSTRAINT ai_model_checks_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ai_setting_changes ai_setting_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_setting_changes
+    ADD CONSTRAINT ai_setting_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ai_settings ai_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_settings
+    ADD CONSTRAINT ai_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -4877,6 +5110,76 @@ CREATE INDEX index_agent_api_executions_on_state_and_created_at ON public.agent_
 --
 
 CREATE INDEX index_agent_api_executions_on_user_id ON public.agent_api_executions USING btree (user_id);
+
+
+--
+-- Name: index_ai_attempts_on_organization_id_and_meeting_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_attempts_on_organization_id_and_meeting_id ON public.ai_attempts USING btree (organization_id, meeting_id);
+
+
+--
+-- Name: index_ai_attempts_on_organization_id_and_period; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_attempts_on_organization_id_and_period ON public.ai_attempts USING btree (organization_id, period);
+
+
+--
+-- Name: index_ai_attempts_on_organization_id_and_workflow_and_task_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_attempts_on_organization_id_and_workflow_and_task_id ON public.ai_attempts USING btree (organization_id, workflow, task_id);
+
+
+--
+-- Name: index_ai_attempts_on_workflow_and_source_id_and_sequence; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_attempts_on_workflow_and_source_id_and_sequence ON public.ai_attempts USING btree (workflow, source_id, sequence);
+
+
+--
+-- Name: index_ai_model_checks_on_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_model_checks_on_organization_id ON public.ai_model_checks USING btree (organization_id);
+
+
+--
+-- Name: index_ai_setting_changes_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_setting_changes_on_actor_id ON public.ai_setting_changes USING btree (actor_id);
+
+
+--
+-- Name: index_ai_setting_changes_on_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_setting_changes_on_organization_id ON public.ai_setting_changes USING btree (organization_id);
+
+
+--
+-- Name: index_ai_settings_on_access_office_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_settings_on_access_office_id ON public.ai_settings USING btree (access_office_id);
+
+
+--
+-- Name: index_ai_settings_on_billing_office_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ai_settings_on_billing_office_id ON public.ai_settings USING btree (billing_office_id);
+
+
+--
+-- Name: index_ai_settings_on_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_settings_on_organization_id ON public.ai_settings USING btree (organization_id);
 
 
 --
@@ -6970,6 +7273,14 @@ ALTER TABLE ONLY public.dated_agendas
 
 
 --
+-- Name: ai_setting_changes fk_rails_081ffbbe38; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_setting_changes
+    ADD CONSTRAINT fk_rails_081ffbbe38 FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+
+
+--
 -- Name: meetings fk_rails_0842ae6524; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7050,6 +7361,14 @@ ALTER TABLE ONLY public.minutes_items
 
 
 --
+-- Name: ai_settings fk_rails_1936d037bb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_settings
+    ADD CONSTRAINT fk_rails_1936d037bb FOREIGN KEY (billing_office_id) REFERENCES public.position_titles(id) ON DELETE SET NULL;
+
+
+--
 -- Name: official_action_confirmations fk_rails_1a0205fec4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7071,6 +7390,14 @@ ALTER TABLE ONLY public.oauth_access_grants
 
 ALTER TABLE ONLY public.minutes_outcomes
     ADD CONSTRAINT fk_rails_1c2f86c356 FOREIGN KEY (minutes_item_id) REFERENCES public.minutes_items(id);
+
+
+--
+-- Name: ai_settings fk_rails_1ca0081d1a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_settings
+    ADD CONSTRAINT fk_rails_1ca0081d1a FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
 
 
 --
@@ -7562,6 +7889,14 @@ ALTER TABLE ONLY public.meeting_transcripts
 
 
 --
+-- Name: ai_model_checks fk_rails_69be97547c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_model_checks
+    ADD CONSTRAINT fk_rails_69be97547c FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+
+
+--
 -- Name: minutes_membership_approvals fk_rails_69dbb1e8a4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7791,6 +8126,14 @@ ALTER TABLE ONLY public.calendar_events
 
 ALTER TABLE ONLY public.minutes_sections
     ADD CONSTRAINT fk_rails_92b681d0cf FOREIGN KEY (source_dated_agenda_section_id) REFERENCES public.dated_agenda_sections(id);
+
+
+--
+-- Name: ai_attempts fk_rails_9636e1e055; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_attempts
+    ADD CONSTRAINT fk_rails_9636e1e055 FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
 
 
 --
@@ -8047,6 +8390,14 @@ ALTER TABLE ONLY public.loops_roster_syncs
 
 ALTER TABLE ONLY public.meeting_bodies
     ADD CONSTRAINT fk_rails_b28ebf3690 FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+
+
+--
+-- Name: ai_settings fk_rails_b3fd1ea52f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_settings
+    ADD CONSTRAINT fk_rails_b3fd1ea52f FOREIGN KEY (access_office_id) REFERENCES public.position_titles(id) ON DELETE SET NULL;
 
 
 --
@@ -8338,6 +8689,14 @@ ALTER TABLE ONLY public.minutes_lifecycle_events
 
 
 --
+-- Name: ai_setting_changes fk_rails_eabdae157f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_setting_changes
+    ADD CONSTRAINT fk_rails_eabdae157f FOREIGN KEY (actor_id) REFERENCES public.users(id);
+
+
+--
 -- Name: membership_drives fk_rails_eb5ef11ea4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8472,6 +8831,9 @@ ALTER TABLE ONLY public.agent_access_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214010200'),
+('20261214010100'),
+('20261214010000'),
 ('20261203000000'),
 ('20261105010000'),
 ('20261019030000'),

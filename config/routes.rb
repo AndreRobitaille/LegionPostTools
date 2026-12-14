@@ -109,6 +109,14 @@ Rails.application.routes.draw do
       resource :history, only: %i[show create], controller: "endeavor_histories"
     end
     root "dashboard#show"
+    resource :ai_management, only: :show, controller: "ai_management" do
+      patch :offices
+      patch :limit
+      patch :workflow
+      post :check
+      patch :credential
+      patch :reconcile
+    end
     resources :jobs, only: :index do
       member do
         post :retry

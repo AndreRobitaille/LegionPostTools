@@ -16,6 +16,7 @@ module Admin::DashboardHelper
       ] },
       { key: "operations", column: :settings, label: "Operations", destinations: [
         { label: "Minutes distribution", description: "Manage outside minutes recipients and automatic delivery.", path: minutes_distribution_path },
+        { label: "AI management", description: "Plan meeting costs, review spending and manage the OpenAI key.", path: admin_ai_management_path },
         { label: "Background Jobs", description: "Check processing progress and work needing attention.", path: admin_jobs_path }
       ] }
     ]

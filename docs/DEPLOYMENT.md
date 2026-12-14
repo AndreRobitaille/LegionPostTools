@@ -146,7 +146,26 @@ Required clear env values:
 
 If an install is not using Loops, `MAIL_PROVIDER=action_mailer` is the SMTP/Action Mailer alternative. Configure the usual SMTP delivery settings for that install.
 
-AI minutes drafting reads `openai_access_token` from Rails encrypted credentials. Add it
+[AI management](AI_MANAGEMENT.md) under Administration → Operations can override
+the installation key and individual model and reasoning defaults. Before the
+first rollout, finish in-flight AI work and migrate the database. The import reads
+existing run metadata in place and never submits work to OpenAI. The monthly
+limit is unset until an administrator chooses one. A saved Post key is encrypted
+with a key derived from Rails’ `secret_key_base`. Before rotating that secret,
+arrange a replacement OpenAI key or restore deployment credentials. An unreadable
+override stops processing until an administrator replaces or removes it. Protect
+database backups along with the application secrets.
+
+The background worker runs `AiModelCheckJob` each Monday at 04:19 on the
+scheduler clock. It requests the public Standard rate table and API retirement
+notices from `developers.openai.com` and checks available model IDs with the
+configured key at `api.openai.com`. Only the model list request uses the key.
+No meeting content or generated requests are involved. A failed or stale check
+requires review in **AI management → OpenAI key**. Validate rate changes against
+the published documentation before updating the versioned price table. Weekly
+checks never install prices or switch models.
+
+By default the app reads `openai_access_token` from Rails encrypted credentials. Add it
 with `VISUAL=nvim bin/rails credentials:edit`; never edit `config/credentials.yml.enc`
 directly and never put the token in `.env`, Kamal clear environment values, documentation,
 or Git output. The encrypted credentials file is deployed with the application image and

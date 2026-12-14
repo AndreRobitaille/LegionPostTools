@@ -1,3 +1,5 @@
+<% settings = AiSetting.for(@meeting.organization) %>
+<% configuration = settings.configuration("minutes") %>
 <% content_for :title, "Create first minutes draft" %>
 <%= link_to admin_meeting_minutes_path(@meeting), class: "back" do %>&larr; Minutes workspace<% end %>
 
@@ -25,7 +27,7 @@
     <dl>
       <div><dt>Size</dt><dd><%= number_to_human_size(@transcript.byte_size) %></dd></div>
       <div><dt>Retention</dt><dd><%= @transcript.retention_policy == "delete_after_acceptance" ? "Delete after membership approval" : "Retain restricted" %></dd></div>
-      <div><dt>Model</dt><dd><%= MinutesDraftProviders::Openai::MODEL %> &middot; <%= MinutesDraftProviders::Openai::REASONING_EFFORT %> reasoning</dd></div>
+      <div><dt>Model</dt><dd><%= configuration["model"] %> &middot; <%= configuration["reasoning"] %> reasoning</dd></div>
     </dl>
   </aside>
 </div>
@@ -36,6 +38,10 @@
 </div>
 
 <%= form_with url: admin_meeting_minutes_draft_runs_path(@meeting), class: "ai-draft-start-form" do |form| %>
-  <%= form.submit "Send transcript and create draft", class: "btn-primary", data: { turbo_submits_with: "Creating draft…" } %>
+  <% if settings.paused.include?("minutes") %>
+    <p>AI drafting is paused. You can still write the minutes manually.</p>
+  <% else %>
+    <%= form.submit "Send transcript and create draft", class: "btn-primary", data: { turbo_submits_with: "Creating draft…" } %>
+  <% end %>
   <%= link_to "Continue manually", admin_meeting_minutes_path(@meeting), class: "btn-secondary" %>
 <% end %>

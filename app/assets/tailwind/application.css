@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../stylesheets/ai_management.css";
 @import "../stylesheets/website_calendar.css";
 @import "../stylesheets/member_meeting_documents.css";
 @import "../stylesheets/post_contact.css";

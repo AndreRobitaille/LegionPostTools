@@ -6,7 +6,7 @@ if ARGV.size == 2 && ARGV.last == "report"
   puts JSON.pretty_generate(EndeavorHistoryComparison::QualificationReport.build(JSON.parse(File.read(ARGV.first))))
   exit
 end
-phases = %w[discovery verification summary minutes summary_recheck minutes_baseline_recheck minutes_long]
+phases = %w[astra_review discovery verification summary minutes summary_recheck minutes_baseline_recheck minutes_long]
 abort "Usage: LEDGER CEILING #{phases.join('|')}" unless ARGV.size == 3 && phases.include?(ARGV.last)
 abort "Set ENDEAVOR_EVALUATION_AUTHORIZED=1 after explicit authorization" unless ENV["ENDEAVOR_EVALUATION_AUTHORIZED"] == "1"
 abort "Use the test environment" unless Rails.env.test?

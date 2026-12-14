@@ -6,7 +6,7 @@ class AgentAccessReauthenticationsController < ApplicationController
   PENDING_COOKIE = :pending_agent_access_reauthentication
 
   before_action :require_authentication
-  before_action -> { require_capability("manage_settings") }, if: :website_connection?
+  before_action -> { require_capability("manage_settings") }, if: -> { website_connection? || ai_connection? }
 
   rate_limit to: 5, within: 5.minutes, only: :create, name: :agent_access_reauthentication_request,
     by: -> { "#{current_user.id}:#{request.remote_ip}" }, with: :redirect_after_auth_throttle
@@ -45,7 +45,10 @@ class AgentAccessReauthenticationsController < ApplicationController
   end
 
   def magic_link
-    return render_token_setup(email_link: true) if request.get? || request.head?
+    if request.get? || request.head?
+      return render :ai_confirmation if ai_connection?
+      return render_token_setup(email_link: true)
+    end
 
     selector = pending_selector
     user = MagicLink.consume!(params[:token], purpose: PURPOSE, session: Current.session,
@@ -83,6 +86,12 @@ class AgentAccessReauthenticationsController < ApplicationController
   end
 
   private
+
+  def ai_connection? = params[:kind] == "ai"
+  def token_kind = ai_connection? ? "ai" : super
+  def token_setup_key = ai_connection? ? :ai_key_setup : super
+  def token_creation_path = ai_connection? ? admin_ai_management_path(tab: "provider") : super
+  def token_list_path = ai_connection? ? admin_ai_management_path : super
 
   # Existing email links used the session flag and a separate encrypted cookie.
   def website_connection?

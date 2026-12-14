@@ -15,6 +15,18 @@ module EndeavorHistoryComparison
       { "endeavors" => targets, "catalog" => @snapshot.fetch("catalog"), "source" => @membership, "candidate" => { "endeavors" => entries } }
     end
 
+    def clean_verification
+      source = pec_document
+      target = @snapshot.fetch("targets").first
+      items = source.fetch("items").map do |item|
+        unit = item.fetch("units").sole
+        kind = unit.fetch("kind") == "outcome" ? "decision" : "commitment"
+        candidate_item(item, [ fact(unit.fetch("text"), kind, unit.fetch("id")) ])
+      end
+      { "endeavors" => [ target ], "catalog" => @snapshot.fetch("catalog"), "source" => source,
+        "candidate" => { "endeavors" => [ { "endeavor_id" => target.fetch("id"), "items" => items } ] } }
+    end
+
     def summary_input
       older_facts = [
         [ "Only west-wing electrical work was nearly finished.", "report" ],

@@ -1,0 +1,6 @@
+<% content_for :title, "Confirm your identity" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<h1 class="page-title">Confirm your identity</h1>
+<p class="page-sub">Continue to the Post’s OpenAI key settings.</p>
+<%= button_to "Continue to AI management", magic_link_agent_access_reauthentication_path,
+      params: { kind: "ai", token: params[:token] }, class: "btn-primary" %>

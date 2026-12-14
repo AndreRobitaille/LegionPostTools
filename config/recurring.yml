@@ -33,3 +33,7 @@ production:
     class: PurgeMeetingTranscriptsJob
     queue: background
     schedule: every hour at minute 37
+  check_ai_models:
+    class: AiModelCheckJob
+    queue: background
+    schedule: every Monday at 4:19am

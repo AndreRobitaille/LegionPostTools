@@ -254,6 +254,15 @@ When adding those descriptions, distinguish established American Legion responsi
 the practices of the particular Post, and application-specific authority. One must not be
 silently inferred from another.
 
+## AI management
+
+Only a signed-in person with current `manage_settings` can open
+[AI management](AI_MANAGEMENT.md), review spending, confirm charges or change the
+allowance, model choices, workflow pauses and OpenAI credentials. Changing or
+removing a key also requires recent authentication. These controls have no
+delegated API. A scoped officer can still see the reason a request stopped in
+their existing work area without access to other jobs or the Post’s finances.
+
 ## Endeavor AI history administration
 
 `manage_agendas` includes inspecting Endeavor AI runs, saving clarifying guidance,

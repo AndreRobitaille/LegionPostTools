@@ -12,26 +12,25 @@ module EndeavorHistory
       @client = client
     end
 
+    attr_writer :configuration
+
     def call(stage:, input:, schema:)
+      configuration = @configuration || AiSetting.for.configuration(stage)
       serialized = JSON.generate(self.class.wire_input(stage, input))
       raise Error, "input_limit" if serialized.bytesize > Config.max_input_bytes
       response = client.responses.create(
-        model: Config.model(stage), instructions: Prompt.instructions(stage), input: serialized,
-        reasoning: { effort: Config.reasoning(stage) },
+        model: configuration.fetch("model"), instructions: Prompt.instructions(stage), input: serialized,
+        reasoning: { effort: configuration.fetch("reasoning") },
         prompt_cache_options: { mode: :explicit },
         text: { format: { type: :json_schema, name: "endeavor_#{stage}", strict: true, schema: Schemas.provider_schema(stage, schema) }, verbosity: :low },
         tools: [], tool_choice: :none, store: false, truncation: :disabled,
         max_output_tokens: Config.max_output_tokens
       )
+      metadata = Ai::Usage.from(response)
+      yield metadata if block_given?
       raise Error, "incomplete" unless response.status.to_s == "completed"
       raise Error, "refusal" if response.output_text.blank?
-      { "data" => DiscoveryEncoding.decode(stage, JSON.parse(response.output_text)), "model" => response.model,
-        "request_id" => response._request_id, "response_id" => response.id,
-        "input_tokens" => response.usage&.input_tokens.to_i, "output_tokens" => response.usage&.output_tokens.to_i,
-        "total_tokens" => response.usage&.total_tokens.to_i,
-        "cached_input_tokens" => response.usage&.input_tokens_details&.cached_tokens.to_i,
-        "cache_write_tokens" => response.usage&.input_tokens_details&.cache_write_tokens.to_i,
-        "reasoning_tokens" => response.usage&.output_tokens_details&.reasoning_tokens.to_i }
+      metadata.merge("data" => DiscoveryEncoding.decode(stage, JSON.parse(response.output_text)))
     rescue JSON::ParserError, OpenAI::Errors::ConversionError
       raise Error, "invalid_output"
     rescue OpenAI::Errors::APITimeoutError
@@ -47,10 +46,10 @@ module EndeavorHistory
     private
 
     def client
-      @client ||= begin
-        token = Rails.application.credentials.openai_access_token.presence || ENV["OPENAI_ACCESS_TOKEN"].presence || ENV["OPENAI_API_KEY"].presence
+      @client || begin
+        token = AiSetting.for.api_key
         raise Error, "configuration" if token.blank?
-        OpenAI::Client.new(api_key: token, log_level: :off, max_retries: 0, timeout: 360)
+        Ai::Connection.client(token, timeout: 360)
       end
     end
   end

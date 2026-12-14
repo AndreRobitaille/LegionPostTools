@@ -10,6 +10,12 @@ module EndeavorHistoryComparison
         end
       end
 
+      def search(input)
+        generate_verified("discovery", input, EndeavorHistory::Schemas.discovery, reuse: false) do |data|
+          EndeavorHistory::Validate.discovery!(data, input.fetch("source"))
+        end
+      end
+
       def compose_accounts(input)
         generate_verified("summary", input, EndeavorHistory::Schemas.summary, reuse: false) do |data|
           EndeavorHistory::Validate.summary!(data, input.fetch("meetings"), account_revision_ids: input.fetch("account_revision_ids"))
@@ -45,6 +51,25 @@ module EndeavorHistoryComparison
         benchmark("discovery/#{model}/#{effort}", cap: 6_000,
           profiles: { "discovery" => [ model, effort ], "verify_discovery" => [ CURRENT_EXTRACTOR, "high" ] }) do
           @pipeline.extract(input)
+        end
+      end
+    end
+
+    def astra_review
+      target = @snapshot.fetch("targets").first
+      source = @snapshot.fetch("documents").first.merge("target_endeavor_id" => target.fetch("id"))
+      search = { "endeavor" => target.slice("id", "title", "summary"), "catalog" => @snapshot.fetch("catalog"),
+        "guidance" => target.fetch("guidance"), "source" => source, "identity_version" => target.slice("guidance_id", "generation") }
+      [ CURRENT_EXTRACTOR, "gpt-6.3-astra", SOL ].each do |model|
+        { "verify_discovery" => @cases.discovery_verification, "verify_clean" => @cases.clean_verification }.each do |label, input|
+          EndeavorHistory::Validate.shared_discovery!(input.fetch("candidate"), input)
+          benchmark("#{label}/#{model}/high/dec14", cap: 4_000, profiles: { "verify_shared_discovery" => [ model, "high" ] }) do
+            verify("verify_shared_discovery", input)
+          end
+        end
+        benchmark("full_search/#{model}/high/dec14", cap: 6_000,
+          profiles: { "discovery" => [ model, "high" ], "verify_discovery" => [ CURRENT_EXTRACTOR, "high" ] }) do
+          @pipeline.search(search)
         end
       end
     end
@@ -125,7 +150,11 @@ module EndeavorHistoryComparison
       end
       prior = ENV.to_h.slice(*settings.keys)
       ENV.update(settings)
-      row = { "status" => "running", "configuration" => EndeavorHistory::Config.signature, "max_output_tokens" => cap,
+      signature = EndeavorHistory::Config.signature
+      profiles.each do |stage, (model, effort)|
+        raise "Unexpected active configuration for #{stage}" unless signature["models"][stage] == model && signature["reasoning"][stage] == effort
+      end
+      row = { "status" => "running", "configuration" => signature, "max_output_tokens" => cap,
         "fixture_sha256" => EndeavorHistory::Sources.digest(@snapshot) }
       if existing && existing != row
         row = nil

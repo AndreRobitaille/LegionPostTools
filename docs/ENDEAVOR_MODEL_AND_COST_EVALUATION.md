@@ -1,5 +1,20 @@
 # Endeavor model, reasoning and cost evaluation
 
+## December 14 comparison setup
+
+The optional `astra_review` phase of `script/qualify_endeavor_models.rb` compares
+GPT-6 Astra, GPT-6.3 Astra and GPT-6.2 Sol at high effort. Each gets the same
+deliberately flawed shared candidate, a separate clean committee candidate to
+check false alarms, and a full-source search with the original Astra checker.
+The report tracks missed references, accepted clean controls, repairs, elapsed
+time, unknown reservations and cost. Inspect dollar amounts and dispositions
+against the actual synthetic evidence before drawing conclusions.
+
+Only the offline fixture exercise has run for this phase. It verifies comparison
+setup, scoring and restoration of settings. Live runs require explicit paid
+authorization and the existing test-only ceiling. No production model change
+follows from the price comparison.
+
 ## December 3 staged comparison
 
 Use the synthetic Membership and Post Executive Committee reference material to

@@ -1,6 +1,7 @@
 require "test_helper"
 require_relative "../../../script/support/endeavor_history_comparison"
 require_relative "../../../script/support/endeavor_history_qualification"
+require_relative "../../../script/support/endeavor_history_qualification_report"
 require_relative "../../support/shared_endeavor_history_provider"
 
 class EndeavorHistoryComparisonTest < ActiveSupport::TestCase
@@ -22,6 +23,30 @@ class EndeavorHistoryComparisonTest < ActiveSupport::TestCase
       assert profiles.all? { |profile| profile.dig("models", "verify_discovery") == "gpt-6-astra" }
       assert_equal config, EndeavorHistory::Config.signature
       assert_equal 0, ledger.charged
+    ensure
+      ledger&.close
+    end
+  end
+
+  test "the Astra trial holds sources fixed, tests false alarms and restores profiles with no paid calls" do
+    snapshot = JSON.parse(file_fixture("endeavor_history_comparison.json").read)
+    Dir.mktmpdir do |directory|
+      ledger = EndeavorHistoryComparison::Ledger.new(path: File.join(directory, "offline.json"), ceiling: "1")
+      provider = SharedEndeavorHistoryTestProvider.new
+      prior = EndeavorHistory::Config.signature
+      EndeavorHistoryComparison::Qualification.new(snapshot:, ledger:, provider:).astra_review
+      assert_equal prior, EndeavorHistory::Config.signature
+      assert_equal 0, ledger.charged
+      trials = ledger.state.fetch("runs")
+      assert_equal 9, trials.size
+      assert_equal "gpt-6.3-astra", trials.fetch("verify_clean/gpt-6.3-astra/high/dec14").dig("configuration", "models", "verify_shared_discovery")
+      verifications = provider.calls.select { |stage, _| stage == "verify_shared_discovery" }
+      assert_equal 6, verifications.size
+      assert_equal 2, verifications.map(&:last).uniq.size
+      results = EndeavorHistoryComparison::QualificationReport.build(ledger.state).fetch("trials")
+      assert results.all? { |trial| trial["status"] == "succeeded" }, results.inspect
+      assert_equal 3, results.count { |trial| trial.dig("reference_checks", "accepted_clean_candidate") }
+      assert_equal 3, results.count { |trial| trial.dig("reference_checks", "seeded_units_unflagged")&.size == 3 }
     ensure
       ledger&.close
     end
