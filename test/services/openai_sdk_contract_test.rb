@@ -83,12 +83,12 @@ class OpenaiSdkContractTest < ActiveSupport::TestCase
       EndeavorHistory::Provider.new(client: client(transport)).call(stage: stage,
         input: { endeavors: [ { id: 1, title: "Synthetic project" } ], source: { items: [] } }, schema: schema)
       body = JSON.parse(transport.requests.first.body)
-      assert_equal "gpt-6-astra", body["model"]
-      assert_equal "high", body.dig("reasoning", "effort")
+      expected = stage == "shared_discovery" ? %w[gpt-6-astra high] : %w[gpt-6.3-astra medium]
+      assert_equal expected, [ body["model"], body.dig("reasoning", "effort") ]
       assert_equal({ "mode" => "explicit" }, body["prompt_cache_options"])
       assert_equal true, body.dig("text", "format", "strict")
       assert_equal JSON.parse(EndeavorHistory::Schemas.provider_schema(stage, schema).to_json), body.dig("text", "format", "schema")
-      assert_includes body["instructions"], "EVERY"
+      assert_includes body["instructions"], stage == "shared_discovery" ? "EVERY" : "Audit each target"
       assert_equal [ 1 ], JSON.parse(body["input"])["endeavors"].pluck("id")
     end
   end

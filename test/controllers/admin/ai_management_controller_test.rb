@@ -51,7 +51,7 @@ class Admin::AiManagementControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "minutes" ], AiSetting.sole.paused
     assert_equal "medium", AiSetting.sole.configuration("minutes")["reasoning"]
     get admin_ai_management_path(tab: "settings")
-    assert_select "select#minutes_model option[selected]", "gpt-6.2-sol"
+    assert_select "select#minutes_model option[selected]", "GPT 6.2 Sol"
     assert_equal 10.25.to_d, AiSetting.sole.monthly_limit
   end
 
@@ -177,6 +177,44 @@ class Admin::AiManagementControllerTest < ActionDispatch::IntegrationTest
     patch offices_admin_ai_management_path, params: { version: 1, access_office_id: "", billing_office_id: "" }
     assert_redirected_to root_path
     assert_equal office.id, AiSetting.sole.billing_office_id
+  end
+
+  test "history defaults, manual selections and restoring defaults agree across requests" do
+    stages = %w[discovery verify_discovery verify_shared_discovery]
+    get admin_ai_management_path(tab: "settings")
+    stages.each do |stage|
+      assert_select "##{stage}_model option[selected][value='']", "GPT 6.3 Astra · Default"
+      assert_select "##{stage}_reasoning option[selected][value='']", "Medium · Default"
+      assert_select "##{stage}_model option[value='gpt-6.3-astra']", "GPT 6.3 Astra"
+    end
+    assert_select "#summary_model option[value='gpt-6.3-astra']", count: 0
+    choices = AiSetting.new.stages("history").keys.index_with { { model: "", reasoning: "" } }
+    params = { workflow: "history", state: "on", choices: choices }
+    original = EndeavorHistory::Prompt.policy_digest("discovery")
+    choices["discovery"] = { model: "gpt-6-astra", reasoning: "high" }
+    choices["verify_discovery"] = { model: "gpt-6.3-astra", reasoning: "low" }
+    choices["summary"] = { model: "gpt-6.2-sol", reasoning: "high" }
+    assert_no_difference "AiAttempt.count" do
+      patch workflow_admin_ai_management_path, params: params.merge(version: -1)
+      follow_redirect!
+      assert_select "#discovery_model option[selected]", "GPT 6 Astra"
+      assert_select "#verify_discovery_reasoning option[selected]", "Low"
+      assert_equal "gpt-6-astra", EndeavorHistory::Config.model("discovery")
+      assert_not_equal original, EndeavorHistory::Prompt.policy_digest("discovery")
+      assert_equal EndeavorHistory::Prompt::COMMON + EndeavorHistory::Prompt::DISCOVERY, EndeavorHistory::Prompt.instructions("discovery")
+
+      stages.each { |stage| choices[stage] = { model: "", reasoning: "" } }
+      patch workflow_admin_ai_management_path, params: params.merge(version: AiSetting.sole.version)
+      follow_redirect!
+      assert_equal [ "summary" ], AiSetting.sole.overrides.keys
+      assert_equal original, EndeavorHistory::Prompt.policy_digest("discovery")
+      assert_equal "gpt-6.2-sol", EndeavorHistory::Config.model("summary")
+      stages.each do |stage|
+        assert_select "##{stage}_model option[selected]", "GPT 6.3 Astra · Default"
+        assert_equal %w[gpt-6.3-astra medium], AiSetting.sole.configuration(stage).values_at("model", "reasoning")
+      end
+    end
+    assert_equal 2, AiSettingChange.count
   end
 
   test "a weekly check retains only public model metadata and never treats a failed list as a removal" do

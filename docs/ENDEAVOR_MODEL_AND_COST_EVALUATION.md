@@ -1,5 +1,32 @@
 # Endeavor model, reasoning and cost evaluation
 
+## December 14 Astra 6.3 decision
+
+Use GPT-6.3 Astra at medium effort for individual discovery, its verifier and the shared
+discovery verifier. Keep Sol for shared extraction, summaries, summary verification and
+the Post installation's minutes drafts. The [OpenAI prompting guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices)
+informed the revision. Keep the structured response and source rules. Check every target for
+omissions independently. Distinguish funds raised from the amount actually transferred.
+
+Five synthetic searches with a separate check each and eight fixed checker inputs yielded
+18 requests per profile. Cases covered the renovation and reserve, annual events, picnic
+corrections, an unrelated target, and complete and faulty individual and shared candidates.
+
+| Profile | Flawed reports caught | Clean reports accepted | Searches passed | Estimated USD | Total seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Astra 6 high | 5/5 | 2/3 | 5/5 | 1.091910 | 222.4 |
+| Astra 6.3 high, adapted | 5/5 | 3/3 | 5/5 | 0.565312 | 73.6 |
+| Astra 6.3 medium, adapted | 5/5 | 3/3 | 5/5 | 0.535872 | 68.8 |
+| Astra 6.3 low, adapted | 5/5 | 3/3 | 5/5 | 0.535920 | 63.6 |
+
+The original 6.3 high and medium checks missed omitted financial context for one of
+13 targets. All adapted efforts caught it and passed two further checks with an explicit
+transfer amount. The original Astra 6 objection to an optional contrast between annual
+events was scored as unnecessary. Medium and low effectively tied on cost. One run per
+case on related fixtures offers limited evidence about future accuracy and cost. The
+132 paid test requests including original prompts and follow-ups cost an estimated
+$4.710902 from reported usage. No Post records were submitted.
+
 ## December 14 comparison setup
 
 The optional `astra_review` phase of `script/qualify_endeavor_models.rb` compares
@@ -10,7 +37,7 @@ The report tracks missed references, accepted clean controls, repairs, elapsed
 time, unknown reservations and cost. Inspect dollar amounts and dispositions
 against the actual synthetic evidence before drawing conclusions.
 
-Only the offline fixture exercise has run for this phase. It verifies comparison
+This earlier phase was exercised offline. The paid comparison above tested all three stages separately. It verifies comparison
 setup, scoring and restoration of settings. Live runs require explicit paid
 authorization and the existing test-only ceiling. No production model change
 follows from the price comparison.

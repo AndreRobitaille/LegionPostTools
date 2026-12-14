@@ -1,7 +1,6 @@
 module Ai
   module Pricing
     # Standard USD per million tokens. Retain the actual schedule on every attempt.
-    COMPARISON_ONLY = %w[gpt-6.3-astra].freeze
     RATES = {
       "gpt-6.3-astra" => %w[8 0.40 10 40],
       "gpt-6-astra" => %w[10 1 12.50 50],
@@ -13,7 +12,11 @@ module Ai
 
     module_function
 
-    def selectable = RATES.keys - COMPARISON_ONLY
+    def selectable(stage)
+      return RATES.keys if EndeavorHistory::Astra63::PROMPTS.key?(stage)
+
+      RATES.keys - [ EndeavorHistory::Astra63::MODEL ]
+    end
 
     def reprice(attempt, model)
       estimate(rates(model), input: attempt.input_tokens, output: attempt.output_tokens,

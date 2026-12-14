@@ -102,12 +102,12 @@ class Ai::PlanningTest < ActiveSupport::TestCase
     check = AiModelCheck.new(available: %w[gpt-6-astra gpt-6.2-sol gpt-6.3-astra], reviewed_at: Time.current, review_attempted_at: Time.current)
     advice = Ai::Recommendations.new(@settings, forecast, check, :listed)
     assert_equal "gpt-6.2-sol", advice.saving.model
-    assert_equal "gpt-6.3-astra", advice.preview.model
     assert_nil Ai::Recommendations.new(@settings, forecast, check, :failed).saving
     check.retirements = { "gpt-6.2-sol" => "2027-01-05" }
-    assert_nil advice.saving
+    assert_equal "gpt-6.3-astra", advice.saving.model
+    assert_equal "discovery", advice.saving.stage
     check.price_changes = [ "gpt-6.3-astra" ]
-    assert_nil advice.preview
+    assert_nil advice.saving
     check.retirements = {}
     travel 9.days
     assert_nil advice.saving

@@ -9,6 +9,16 @@ module Admin::AiManagementHelper
     id.to_s.sub(/\Agpt-/, "GPT ").sub(/-(astra|terra|sol)/) { |family| " #{family.delete_prefix('-').capitalize}" }
   end
 
+  def ai_setting_options(stage, field)
+    default = AiSetting.new.configuration(stage).fetch(field)
+    selected = @settings.overrides.dig(stage, field).to_s
+    values = field == "model" ? Ai::Pricing.selectable(stage) : AiSetting::EFFORTS
+    label = field == "model" ? method(:ai_model_name) : :capitalize.to_proc
+    choices = [ [ "#{label.call(default)} · Default", "" ] ]
+    choices.concat(values.map { |value| [ label.call(value), value ] })
+    options_for_select(choices, selected)
+  end
+
   def ai_check_date(time)
     time&.in_time_zone(@organization.calendar_time_zone)&.strftime("%b %-d, %Y") || "Not checked yet"
   end

@@ -1,6 +1,6 @@
 module EndeavorHistory
   module Prompt
-    VERSION = "endeavor-incremental-5".freeze
+    VERSION = "endeavor-incremental-6".freeze
     COMMON = <<~TEXT.freeze
       You produce source-backed history for members of an American Legion post.
       Complete this unattended task in the required JSON schema. Do not ask questions or request approval.
@@ -131,21 +131,27 @@ module EndeavorHistory
 
     module_function
 
-    def instructions(stage)
+    def instructions(stage, model: Config.model(stage))
+      if model == Astra63::MODEL && Astra63::PROMPTS.key?(stage)
+        return Astra63::PROMPTS.fetch(stage)
+      end
+
       return COMMON + SHARED_DISCOVERY + SHARED_DISCOVERY_RULES + SHARED_ASSOCIATION if stage == "shared_discovery"
       return COMMON + VERIFY_SHARED_DISCOVERY + VERIFY_DISCOVERY + SHARED_ASSOCIATION if stage == "verify_shared_discovery"
       COMMON + const_get(stage.upcase)
     end
 
     def digest
-      Digest::SHA256.hexdigest([ VERSION, COMMON, DISCOVERY, SUMMARY, VERIFY_DISCOVERY, VERIFY_SUMMARY,
+      Digest::SHA256.hexdigest([ VERSION, COMMON, DISCOVERY, SUMMARY, VERIFY_DISCOVERY, VERIFY_SUMMARY, Astra63::PROMPTS,
         Schemas.provider_schema("discovery"), Schemas.provider_schema("shared_discovery"),
         Schemas.provider_schema("verify_shared_discovery"), Schemas.summary, Schemas.verification ].to_json)
     end
 
     def policy_digest(stage)
       verifier = "verify_#{stage}"
-      Digest::SHA256.hexdigest([ instructions(stage), instructions(verifier), Schemas.provider_schema(stage), Schemas.provider_schema(verifier) ].to_json)
+      settings = AiSetting.for
+      prompts = [ stage, verifier ].map { |task| instructions(task, model: settings.configuration(task).fetch("model")) }
+      Digest::SHA256.hexdigest([ *prompts, Schemas.provider_schema(stage), Schemas.provider_schema(verifier) ].to_json)
     end
   end
 end

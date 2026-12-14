@@ -126,16 +126,13 @@ that limit is a later scaling extension, not claimed as implemented.
 
 ## Model configuration and prompts
 
-The defaults keep `gpt-6-astra` for discovery and complete-source verification and use
-`gpt-6.1-sol` for composition and summary verification. All four default stages use high
-reasoning. Sol medium and high writing both passed a controlled complete-facts comparison;
-high cost about 0.6 cents more for that writing/checking pass. The sample does not prove
-high universally improves accuracy. The original all-Astra
-settings passed the initial three-case live evaluation;
-that small sample does not establish general accuracy. The adapter uses Responses, strict JSON Schema, no tools,
+Individual discovery, individual verification and shared verification use GPT-6.3 Astra
+at medium effort by default. Composition and summary verification use GPT-6.1 Sol at high
+effort. See the [synthetic evaluation](ENDEAVOR_MODEL_AND_COST_EVALUATION.md) for results
+and limits. The adapter uses Responses, strict JSON Schema, no tools,
 no sampling parameters, disabled truncation, and `store: false`.
 
-Prompt version `endeavor-incremental-3` explicitly requests unattended completion, structured
+Prompt version `endeavor-incremental-6` explicitly requests unattended completion, structured
 uncertainty, concise member-facing prose, full source coverage, and preservation of
 qualifiers. The overview leads with the latest recorded position; each meeting has a cited
 headline and each relevant outcome has a short source-checked title (100 characters
@@ -160,18 +157,23 @@ by this feature.
 | `ENDEAVOR_HISTORY_ENABLED` | Disabled unless `1`; allows generation, attestation-triggered refresh, and stalled-run recovery. |
 | `ENDEAVOR_HISTORY_SHARED_DISCOVERY_ENABLED` | Disabled unless `1`; opts new attestations into shared discovery. Enable only after bounded model-quality qualification. Disabling stops already queued shared work without a paid fallback. |
 | `OPENAI_ENDEAVOR_MODEL` | Optional override for every stage; otherwise the defaults below. |
-| `OPENAI_ENDEAVOR_DISCOVERY_MODEL` | `gpt-6-astra` |
-| `OPENAI_ENDEAVOR_VERIFY_DISCOVERY_MODEL` | `gpt-6-astra` |
+| `OPENAI_ENDEAVOR_DISCOVERY_MODEL` | `gpt-6.3-astra` |
+| `OPENAI_ENDEAVOR_VERIFY_DISCOVERY_MODEL` | `gpt-6.3-astra` |
 | `OPENAI_ENDEAVOR_SUMMARY_MODEL` | `gpt-6.1-sol` |
 | `OPENAI_ENDEAVOR_VERIFY_SUMMARY_MODEL` | `gpt-6.1-sol` |
-| `OPENAI_ENDEAVOR_DISCOVERY_REASONING` | `high` |
-| `OPENAI_ENDEAVOR_VERIFY_DISCOVERY_REASONING` | `high` |
+| `OPENAI_ENDEAVOR_DISCOVERY_REASONING` | `medium` for Astra 6.3 |
+| `OPENAI_ENDEAVOR_VERIFY_DISCOVERY_REASONING` | `medium` for Astra 6.3 |
 | `OPENAI_ENDEAVOR_SUMMARY_REASONING` | `high` for Sol; `medium` when the summary model is Astra, preserving the original baseline. |
 | `OPENAI_ENDEAVOR_VERIFY_SUMMARY_REASONING` | `high` |
 | `ENDEAVOR_HISTORY_MAX_INPUT_BYTES` | `180000` serialized bytes per request. |
 | `ENDEAVOR_HISTORY_MAX_OUTPUT_TOKENS` | `24000` including reasoning. |
 | `ENDEAVOR_HISTORY_MAX_CALLS` | `40` per run, including repairs/verifiers. |
 | `ENDEAVOR_HISTORY_DAILY_TOKEN_BUDGET` | `500000` per organization/day, enforced with reservations. |
+
+The Post 165 installation uses GPT-6.2 Sol/high for shared extraction and GPT-6.3
+Astra/medium for its verifier. The adapted [Astra 6.3 prompts](../app/services/endeavor_history/astra63.rb)
+apply only to individual discovery and the two discovery verifiers on this model.
+Returning to GPT-6 Astra with high effort restores its prior instructions.
 
 Explicit stage reasoning overrides take precedence. Model and effort are recorded per
 attempt. Shared stages inherit the discovery and discovery-verification model/effort

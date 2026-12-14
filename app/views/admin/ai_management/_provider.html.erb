@@ -35,7 +35,7 @@
     </dl>
     <% else %><p>No active workflows.</p><% end %>
     <% if @connection == :listed && @check.available.include?("gpt-6.3-astra") %>
-      <p>GPT 6.3 Astra is listed for this key. You can compare costs before accuracy testing.</p>
+      <p>GPT 6.3 Astra is listed for this key. It was tested at medium effort for Endeavor searches and checks.</p>
     <% end %>
     <% if @connection == :listed && @check.new_families.any? %>
       <p>OpenAI also lists <%= @check.new_families.map { |id| ai_model_name(id) }.to_sentence %>. These options need review before this installation can use them.</p>

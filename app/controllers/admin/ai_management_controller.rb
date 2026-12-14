@@ -23,9 +23,7 @@ module Admin
         @report = Ai::Report.new(@organization, nil)
         @forecast = Ai::Forecast.new(@settings, @report)
         if @tab == "plan"
-          advice = Ai::Recommendations.new(@settings, @forecast, @check, @connection)
-          @preview = advice.preview
-          @saving = advice.saving
+          @saving = Ai::Recommendations.new(@settings, @forecast, @check, @connection).saving
         else
           estimates
         end
@@ -87,8 +85,9 @@ module Admin
       @quantity = params[:quantity].to_s.presence || "12"
       @quote = @kind == "history" ? @forecast.project_quote : @forecast.meeting_quote
       @estimate = @quote&.times(@quantity.to_i) if @quantity.match?(/\A[1-9]\d{0,2}\z/)
-      @stage = params[:stage].presence_in(AiSetting::STAGES.keys) || @forecast.astra_preview&.stage || "minutes"
-      @model = params[:model].presence_in(Ai::Pricing::RATES.keys) || "gpt-6.3-astra"
+      @stage = params[:stage].presence_in(AiSetting::STAGES.keys) || (@models.key?("discovery") ? "discovery" : "minutes")
+      current = @settings.configuration(@stage).fetch("model")
+      @model = params[:model].presence_in(Ai::Pricing::RATES.keys) || (current == "gpt-6.3-astra" ? "gpt-6-astra" : "gpt-6.3-astra")
       @comparison = @forecast.compare(@stage, @model)
     end
 

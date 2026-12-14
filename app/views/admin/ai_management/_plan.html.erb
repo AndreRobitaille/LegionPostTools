@@ -96,13 +96,8 @@
       </div>
       <% if @saving %>
         <div><strong><%= AiSetting::STAGES[@saving.stage] %> · Consider a lower-cost option</strong>
-          <p><%= ai_model_name(@saving.model) %> at high effort would cost <%= ai_money(@saving.difference) %> less at the same usage over 90 days. It preserved key decisions in sample meetings. Check the next draft carefully if you switch.</p>
+          <p><%= ai_model_name(@saving.model) %> at <%= Ai::Recommendations::TESTED.fetch(@saving.stage).last %> effort would cost <%= ai_money(@saving.difference) %> less at the same usage over 90 days. It preserved key decisions in sample meetings. Check the next result carefully if you switch.</p>
           <%= link_to "Review the comparison", admin_ai_management_path(tab: "estimate", stage: @saving.stage, model: @saving.model, anchor: "compare"), class: "lnk" %></div>
-      <% end %>
-      <% if @preview %>
-        <div><strong><%= AiSetting::STAGES[@preview.stage] %> · Keep the current model</strong>
-          <p>A newer model would have cost <%= ai_money(@preview.difference) %> less for the same usage over the past 90 days. It still needs testing for accuracy.</p>
-          <%= link_to "Compare costs", admin_ai_management_path(tab: "estimate", stage: @preview.stage, anchor: "compare"), class: "lnk" %></div>
       <% end %>
     </div>
   </section>
