@@ -88,10 +88,12 @@ asset="$(sed -n 's/.*href="\(\/assets\/[^"?]*\.css\)[^"]*".*/\1/p' "$output/sign
 docker exec "$application" curl --fail --silent --header 'X-Forwarded-Proto: https' \
   "http://127.0.0.1$asset" > "$output/stylesheet.css"
 [[ -s "$output/stylesheet.css" ]]
-workers=0
+worker_count() {
+  docker exec "$database" psql -U legion_post_tools -d synthetic_queue -Atc \
+    "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker' AND last_heartbeat_at > CURRENT_TIMESTAMP - INTERVAL '1 minute'"
+}
 for ((attempt = 1; attempt <= 30; attempt++)); do
-  workers="$(docker exec "$database" psql -U legion_post_tools -d synthetic_queue -Atc \
-    "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker' AND last_heartbeat_at > CURRENT_TIMESTAMP - INTERVAL '1 minute'")"
+  workers="$(worker_count)"
   [[ "$workers" -gt 0 ]] && break
   sleep 1
 done
@@ -103,14 +105,21 @@ docker run --name "$verification" --network "$network" --memory 512m --memory-sw
   "$image" runner script/production_startup_smoke.rb | tee "$output/database-job-smoke.txt"
 check_web_memory "$application" startup
 docker stats --no-stream "$application" > "$output/startup-stats.txt"
-docker stop "$application"
-[[ "$(docker inspect --format '{{.State.OOMKilled}}' "$application")" == false ]]
 
-# Exercise authenticated reads separately from the in-Puma queue startup test.
-# Use the same image, two Puma workers, database, disk and 512 MiB ceiling.
+# Keep the original app and its queue worker serving until the final health
+# check. Only the secondary web container is restarted and replaced.
 start_reader() {
   start_application "$reader" --network-alias smoke-web
   wait_for_application "$reader"
+}
+stop_reader() {
+  local stage="$1"
+  docker stop "$reader"
+  docker inspect --format '{{json .State}}' "$reader" > "$output/$stage-stopped.json"
+  if [[ "$(docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' "$reader")" != "false 0" ]]; then
+    echo "Storage reader did not stop cleanly after $stage" >&2
+    return 1
+  fi
 }
 check_storage() {
   docker run --rm --network "$network" --memory 512m --memory-swap 512m \
@@ -120,11 +129,13 @@ check_storage() {
 }
 start_reader
 check_storage upload
-docker restart "$reader"
+stop_reader upload
+docker start "$reader"
 wait_for_application "$reader"
 check_storage restart
+stop_reader restart
 docker logs "$reader" > "$output/before-replacement.log" 2>&1
-docker rm -f "$reader"
+docker rm "$reader"
 start_reader
 check_storage replacement
 docker exec "$reader" curl --fail --silent --header 'X-Forwarded-Proto: https' \
@@ -137,4 +148,7 @@ docker run --rm --network "$network" --memory 512m --memory-swap 512m \
    abort "Unexpected packaged guides" unless Dir.children(HelpTopic.guide_directory).sort == expected
    HelpTopic::TOPICS.each(&:markdown)
    puts "Packaged Help guides and public sign-in instructions passed."'
+docker exec "$application" curl --fail --silent --output /dev/null http://127.0.0.1/up
+check_web_memory "$application" final
+[[ "$(worker_count)" -gt 0 ]] || { echo 'Lost Solid Queue heartbeat during storage check' >&2; exit 1; }
 echo 'Production startup, migrations, assets, two Puma workers, cache, Solid Queue heartbeat and synthetic purge passed with a 512 MiB app and separate 512 MiB verification helper.'
