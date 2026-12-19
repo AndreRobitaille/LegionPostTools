@@ -138,6 +138,23 @@ class ProductionStartupWorkflowTest < Minitest::Test
     FileUtils.remove_entry(@directory)
   end
 
+  def test_requested_reader_stop_accepts_sigterm_but_rejects_kills_and_incomplete_evidence
+    file = "#{@directory}/stopped.json"
+    clean = { "Status" => "exited", "Running" => false, "OOMKilled" => false, "ExitCode" => 143, "Error" => "" }
+    check = lambda do |state|
+      File.write(file, JSON.generate(state))
+      Open3.capture2e("bash", "-c", 'source "$1"; verify_reader_stop "$2"', "verify", "#{@directory}/lib/production_image.sh", file).last
+    end
+    assert check.call(clean).success?
+    assert check.call(clean.merge("ExitCode" => 0)).success?
+    refute check.call(clean.merge("ExitCode" => 137)).success?
+    refute check.call(clean.merge("ExitCode" => 1)).success?
+    refute check.call(clean.merge("OOMKilled" => true)).success?
+    refute check.call(clean.except("OOMKilled")).success?
+    refute check.call(clean.merge("Running" => true)).success?
+    refute check.call(clean.merge("Error" => "runtime failure")).success?
+  end
+
   def test_separate_verification_failure_preserves_resource_evidence_and_cleans_shared_storage
     environment = {
       "PATH" => "#{@directory}/commands:#{ENV.fetch('PATH')}", "COMMAND_LOG" => @log,
@@ -163,7 +180,9 @@ class ProductionStartupWorkflowTest < Minitest::Test
     assert JSON.parse(File.read("#{@directory}/output/verification-state.json")).fetch("OOMKilled")
     refute JSON.parse(File.read("#{@directory}/output/startup-state.json")).fetch("OOMKilled")
     assert_equal 536870912, JSON.parse(File.read("#{@directory}/output/verification-config.json")).fetch("Memory")
-    removal = calls.find { |args| args.take(2) == %w[rm -fv] }
+    assert_includes app, "SOLID_QUEUE_IN_PUMA=true"
+    assert_includes app, "WEB_CONCURRENCY=2"
+    removal = calls.find { |args| args.take(2) == %w[rm -fv] && args.include?(app_name) }
     assert_includes removal, app_name
     assert_includes removal, probe_name
     storage = app[app.index("--volume") + 1].split(":").first

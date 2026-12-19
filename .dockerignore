@@ -50,7 +50,10 @@
 /vendor/bundle
 /test
 /design
-/docs
+/docs/*
+!/docs/MEMBER_SIGN_IN_GUIDE.md
+!/docs/MEMBERSHIP_WORKSPACE.md
+!/docs/USER_MANAGEMENT_GUIDE.md
 /AGENTS.md
 /CLAUDE.md
 /README.md
@@ -60,4 +63,4 @@
 /.dockerignore
 /Dockerfile*
 
-# Documentation, including reference material / member rosters, is excluded above.
+# Only the three operator guides used for Help are included. Keep reference material excluded.

@@ -51,10 +51,12 @@
 
 <% if @can_manage %>
   <%= render "shared/section_panel", label: "Login Account" do %>
+    <%= link_to "Help with member accounts", help_topic_path("login-accounts"), class: "help-link" %>
     <%= render "login_account" %>
   <% end %>
 <% end %>
 
 <%= render "shared/section_panel", label: "Post Roles" do %>
+  <%= link_to "Help with roles and permissions", help_topic_path("post-roles"), class: "help-link" if @can_manage %>
   <%= render "post_roles" %>
 <% end %>

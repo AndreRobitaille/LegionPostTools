@@ -906,6 +906,35 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 .workspace-destination-arrow { flex: 0 0 auto; color: var(--color-gold-ink); font-size: 26px; line-height: 1; }
 .workspace-destination:hover { background: var(--color-cream); }
 .workspace-destination:focus-visible { position: relative; outline: 3px solid var(--color-navy); outline-offset: -3px; background: var(--color-cream); }
+
+/* One column for task instructions, with the same ruled list as Officer tools. */
+.help-workspace { max-width: 45rem; margin: 0 auto; color: var(--color-ink); overflow-wrap: anywhere; }
+.help-workspace section { margin-top: 26px; }
+.help-workspace .mrow-list { margin-top: 12px; }
+.help-workspace .mrow-sub { font-size: 16px; }
+.help-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-navy); font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.help-link:hover { text-decoration-thickness: 2px; }
+.help-link:focus-visible, .help-workspace .btnrow a:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; }
+.entry-help { text-align: center; }
+.help-entry, .drive-help { display: flex; align-items: center; flex-wrap: wrap; gap: 0 22px; }
+.help-entry .entry-emb { height: 48px; width: 48px; filter: none; margin: 0; }
+.help-workspace > .page-title { margin: 12px 0 20px; }
+.help-instructions { font-size: 18px; line-height: 1.6; }
+.help-instructions :is(h2, h3) { margin: 28px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule-strong); color: var(--color-navy); font-size: 21px; font-weight: 700; line-height: 1.35; }
+.help-instructions :is(p, ul, ol) { margin: 0 0 16px; }
+.help-instructions ol, .help-instructions ul { padding-left: 1.6em; list-style-type: decimal; }
+.help-instructions ul { list-style-type: disc; }
+.help-instructions li { padding-left: .25em; margin-bottom: 10px; }
+.help-instructions li::marker { color: var(--color-navy); font-weight: 700; }
+.help-instructions strong { color: var(--color-navy); font-weight: 700; }
+.help-instructions blockquote, .help-access { margin: 18px 0; padding: 14px 18px; border-left: 4px solid var(--color-gold); background: var(--color-paper); }
+.help-instructions blockquote p:last-child { margin-bottom: 0; }
+.help-access { color: var(--color-navy); font-size: 18px; font-weight: 700; }
+.help-workspace .btnrow { padding-top: 20px; margin-top: 26px; border-top: 1px solid var(--rule-strong); gap: 10px 18px; }
+@media (max-width: 560px) {
+  .help-instructions { font-size: 17px; }
+  .help-workspace .btnrow a { width: 100%; justify-content: center; box-sizing: border-box; }
+}
 .workspace-roster-status { display: inline-block; margin-left: 10px; font-size: 14px; font-weight: 650; line-height: 1.5; }
 .workspace-roster-status--current { color: var(--color-green); }
 .workspace-roster-status--due { color: var(--color-gold-ink); }
@@ -1022,6 +1051,14 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 
 .picker-destination { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; padding: 10px 14px; color: var(--color-navy); background: var(--color-paper); border: 1px solid var(--rule); border-left: 3px solid var(--color-gold); border-radius: var(--radius-control); font-size: 16px; }
 .picker-destination span { color: var(--color-muted); font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.catalog-picker-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 16px 0 22px; }
+.catalog-picker-actions .picker-destination { margin: 0; }
+.picker-destination strong { overflow-wrap: anywhere; min-width: 0; }
+.catalog-entry-task { max-width: var(--w-form); }
+.catalog-entry-task .picker-destination { margin: 6px 0 12px; }
+.agenda-item-row:target { scroll-margin-top: 25vh; background: #fff7d8; box-shadow: inset 4px 0 var(--color-gold); }
+.catalog-entry-task .error-summary { color: var(--color-legionred); font-size: 16px; }
+.catalog-entry-task .error-summary h2 { font-weight: 700; }
 
 /* Keep continuing-work identity beside the discussion, separate from its record. */
 .minutes-endeavor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid var(--color-gold); background: var(--color-paper); }
@@ -1711,7 +1748,8 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Section head wraps: title first, then count and controls on their own row. */
   .agenda-section > .card-head { padding: 11px 12px; }
-  .agenda-section-actions { flex: 1 0 100%; justify-content: flex-end; }
+  .agenda-section-actions { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .agenda-section-actions .section-action { min-height: 44px; }
   .agenda-item-row { align-items: flex-start; flex-wrap: wrap; gap: 9px; padding: 12px 10px; }
   .agenda-item-copy { flex-basis: calc(100% - 48px); }
   .agenda-item-actions { align-items: stretch; flex-basis: calc(100% - 40px); flex-wrap: wrap; margin-left: 40px; }

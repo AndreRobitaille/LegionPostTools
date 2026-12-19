@@ -374,9 +374,17 @@ The first real Post 165 production setup was completed on `members.wipost165.org
 
 Do not record magic-link tokens, passkey ceremony data, Rails credentials, database passwords, or API keys in documentation or commits.
 
-Still pending for production-hardening, before broader member invitation:
+### Verify upload persistence during an authorized replacement
 
-- Verify Active Storage persistence across a container restart after file-upload workflows exist.
+Check the [isolated storage exercise](PRODUCTION_IMAGE_BUILD.md) for the exact
+image first. In the owned session, confirm the outgoing container mounts the
+installation's named volume at `/rails/storage`. Use the configured Active Storage
+service to write a small disposable non-member marker at a fresh random key.
+Record its size and SHA-256, read it back, then compare the mount and bytes from
+the replacement container. Remove only the marker created for this check after
+verifying its identity. Record the result with the release. Do not copy member
+files, create a real transcript or restart a live app for a rehearsal. Website
+portraits use database columns and cannot establish volume persistence.
 
 ## Repeat hosted install checklist
 

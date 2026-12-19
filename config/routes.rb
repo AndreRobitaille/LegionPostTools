@@ -26,6 +26,8 @@ Rails.application.routes.draw do
     mount LetterOpenerWeb::Engine, at: "/letter_opener"
   end
   resource :setup, only: %i[new create], controller: "setup"
+  get "help", to: "help#index", as: :help
+  get "help/:id", to: "help#show", as: :help_topic
   resource :session, only: %i[new create destroy] do
     get :code, on: :collection
     post :code, on: :collection
@@ -157,6 +159,7 @@ Rails.application.routes.draw do
       resources :agenda_sections, controller: "meeting_type_agenda_sections", except: %i[index show] do
         post :reorder, on: :collection
         patch :move, on: :member
+        resource :catalog_entry, controller: "template_catalog_entries", only: %i[new create]
       end
       resources :agenda_items, controller: "meeting_type_agenda_items", as: :agenda_items, only: %i[new create edit update destroy] do
         post :reorder, on: :collection

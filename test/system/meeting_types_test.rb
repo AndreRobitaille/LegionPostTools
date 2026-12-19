@@ -18,6 +18,57 @@ class MeetingTypesSystemTest < ApplicationSystemTestCase
     @organization.meeting_types.find_by!(source_key: "american_legion_post:pec_meeting")
   end
 
+  test "create a missing catalog item in the selected section by keyboard and phone" do
+    pec = pec_meeting
+    section = pec.meeting_type_agenda_sections.find_by!(title: "Call to Order")
+    visit edit_admin_meeting_type_path(pec)
+    within "#meeting_type_agenda_section_#{section.id}" do
+      click_link "Add catalog item"
+    end
+    assert_text "PEC Meeting · Call to Order"
+    capture_system_screenshot("catalog-picker")
+    find_link("Create a new item").send_keys(:enter)
+    assert_selector "h1", text: "New catalog item"
+    assert_button "Create and add", disabled: false
+    capture_system_screenshot("catalog-entry")
+    fill_in "Title", with: "Discard this"
+    click_link "Cancel"
+    assert_text "PEC Meeting · Call to Order"
+    assert_not @organization.agenda_item_catalog_entries.exists?(title: "Discard this")
+
+    page.current_window.resize_to(390, 900)
+    capture_system_screenshot("catalog-picker-phone")
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
+    click_link "Create a new item"
+    assert_button "Create and add", disabled: false
+    fill_in "Summary or guidance", with: "Invite visiting officers to introduce themselves"
+    find("lexxy-editor[name='agenda_item_catalog_entry[body]'] [contenteditable='true']").send_keys("Welcome guests.")
+    find("lexxy-editor[name='agenda_item_catalog_entry[commander_notes]'] [contenteditable='true']").send_keys("Check the sign-in sheet.")
+    click_button "Create and add"
+    assert_selector "[role=alert]", text: /Title can't be blank/
+    assert_field "Summary or guidance", with: "Invite visiting officers to introduce themselves"
+    assert_selector "lexxy-editor [contenteditable='true']", text: "Welcome guests."
+    assert_selector "lexxy-editor [contenteditable='true']", text: "Check the sign-in sheet."
+    assert_text "PEC Meeting · Call to Order"
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
+    capture_system_screenshot("catalog-error-phone")
+    fill_in "Title", with: "Visiting officers"
+    click_button "Create and add"
+    assert_text "Catalog item created and added to Call to Order."
+    assert_selector ".agenda-item-row:target", text: "Visiting officers"
+    assert page.evaluate_script("document.querySelector(':target').getBoundingClientRect().top < window.innerHeight")
+    assert page.evaluate_script("Array.from(document.querySelectorAll('.agenda-section-actions')).every(el => el.scrollWidth <= el.clientWidth)")
+    capture_system_screenshot("catalog-saved-phone")
+    refresh
+    assert_selector "#meeting_type_agenda_section_#{section.id} .agenda-item-name", text: "Visiting officers", count: 1
+    assert_equal 1, @organization.agenda_item_catalog_entries.active.where(title: "Visiting officers").count
+    item = section.agenda_items.find_by!(title: "Visiting officers")
+    assert_includes item.body.to_plain_text, "Welcome guests."
+    assert_includes item.commander_notes.to_plain_text, "Check the sign-in sheet."
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   test "renaming a meeting type via click-to-edit" do
     pec = pec_meeting
     visit edit_admin_meeting_type_path(pec)

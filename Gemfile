@@ -19,6 +19,8 @@ gem "tailwindcss-rails"
 # Server-rendered calendar; application templates own its appearance.
 gem "simple_calendar", "~> 3.1"
 gem "icalendar", "~> 2.14"
+# Render selected sections of the maintained Post guides for in-app Help.
+gem "kramdown", "~> 2.5", require: false
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
@@ -45,7 +47,7 @@ gem "lexxy", "~> 1.0.2"
 gem "csv"
 gem "webauthn"
 # Human native-app authorization code + PKCE; separate from agent credentials.
-gem "doorkeeper", "~> 5.8"
+gem "doorkeeper", "~> 5.9"
 
 # Official OpenAI SDK for the transcript-assisted minutes drafting boundary.
 gem "openai", "~> 0.114.0"

@@ -13,6 +13,7 @@ prefix="legion-smoke-$(basename "$temporary" | tr '[:upper:].' '[:lower:]-')"
 network="$prefix-network"
 database="$prefix-db"
 application="$prefix-app"
+reader="$prefix-reader"
 verification="$prefix-verification"
 storage="$prefix-storage"
 cleanup() {
@@ -22,6 +23,11 @@ cleanup() {
   docker logs "$verification" > "$output/verification.log" 2>&1 || true
   docker inspect --format '{{json .State}}' "$verification" > "$output/verification-state.json" 2>/dev/null || true
   docker inspect --format '{{json .HostConfig}}' "$verification" > "$output/verification-config.json" 2>/dev/null || true
+  if docker inspect --format '{{json .State}}' "$reader" > "$output/reader-state.json" 2>/dev/null; then
+    docker logs "$reader" > "$output/reader.log" 2>&1 || true
+    docker inspect --format '{{json .HostConfig}}' "$reader" > "$output/reader-config.json" 2>/dev/null || true
+    docker rm -fv "$reader" >/dev/null 2>&1 || true
+  fi
   docker rm -fv "$verification" "$application" "$database" >/dev/null 2>&1 || true
   docker volume rm "$storage" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
@@ -36,25 +42,45 @@ for ((attempt = 1; attempt <= 30; attempt++)); do
   sleep 1
 done
 docker exec "$database" pg_isready -U legion_post_tools
+# A disposable shared signing key lets the verifier authenticate to fresh app containers.
+SECRET_KEY_BASE="$(openssl rand -hex 64)"
+export SECRET_KEY_BASE
 smoke_environment=(
-  -e SECRET_KEY_BASE_DUMMY=1 -e APP_HOST=example.invalid -e DB_HOST="$database"
+  -e SECRET_KEY_BASE -e APP_HOST=example.invalid -e DB_HOST="$database"
   -e POSTGRES_DB=synthetic -e POSTGRES_CACHE_DB=synthetic_cache -e POSTGRES_QUEUE_DB=synthetic_queue
-  -e LEGION_POST_TOOLS_DATABASE_PASSWORD=synthetic -e WEB_CONCURRENCY=2 -e SOLID_QUEUE_IN_PUMA=true
+  -e LEGION_POST_TOOLS_DATABASE_PASSWORD=synthetic -e WEB_CONCURRENCY=2
   -e WEBAUTHN_ORIGIN=https://example.invalid -e WEBAUTHN_RP_ID=example.invalid
   -e WEBAUTHN_RP_NAME=BuildVerification -e MAIL_PROVIDER=action_mailer
 )
-docker run -d --name "$application" --network "$network" --memory 512m --memory-swap 512m \
-  --volume "$storage:/rails/storage" "${smoke_environment[@]}" "$image"
-
-ready=false
-for ((attempt = 1; attempt <= 90; attempt++)); do
-  if docker exec "$application" curl --fail --silent --output /dev/null http://127.0.0.1/up; then
-    ready=true
-    break
-  fi
-  sleep 1
-done
-[[ "$ready" == true ]] || { echo 'Production entrypoint did not become healthy' >&2; exit 1; }
+start_application() {
+  local name="$1"
+  shift
+  docker run -d --name "$name" --network "$network" \
+    --memory 512m --memory-swap 512m --volume "$storage:/rails/storage" "${smoke_environment[@]}" "$@" "$image"
+}
+wait_for_application() {
+  local attempt
+  for ((attempt = 1; attempt <= 90; attempt++)); do
+    if docker exec "$1" curl --fail --silent --output /dev/null http://127.0.0.1/up; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo 'Production entrypoint did not become healthy' >&2
+  return 1
+}
+check_web_memory() {
+  local name="$1" stage="$2" pid cgroup
+  docker top "$name" -eo pid,args | awk '/puma: cluster worker/ {count++} END {exit count != 2}'
+  pid="$(docker inspect --format '{{.State.Pid}}' "$name")"
+  cgroup="/sys/fs/cgroup$(awk -F: '$1 == "0" {print $3}' "/proc/$pid/cgroup")"
+  cat "$cgroup/memory.peak" > "$output/$stage-memory.peak"
+  cat "$cgroup/memory.events" > "$output/$stage-memory.events"
+  awk '$1 ~ /^oom/ && $2 != 0 {exit 1}' "$output/$stage-memory.events"
+  awk -v stage="$stage" '{printf "%s web peak: %.1f MiB, no OOM events\n", stage, $1 / 1048576}' "$output/$stage-memory.peak"
+}
+start_application "$application" -e SOLID_QUEUE_IN_PUMA=true
+wait_for_application "$application"
 docker exec "$application" curl --fail --silent --header 'X-Forwarded-Proto: https' \
   http://127.0.0.1/session/new > "$output/sign-in.html"
 asset="$(sed -n 's/.*href="\(\/assets\/[^"?]*\.css\)[^"]*".*/\1/p' "$output/sign-in.html" | head -n 1)"
@@ -62,10 +88,12 @@ asset="$(sed -n 's/.*href="\(\/assets\/[^"?]*\.css\)[^"]*".*/\1/p' "$output/sign
 docker exec "$application" curl --fail --silent --header 'X-Forwarded-Proto: https' \
   "http://127.0.0.1$asset" > "$output/stylesheet.css"
 [[ -s "$output/stylesheet.css" ]]
-workers=0
+worker_count() {
+  docker exec "$database" psql -U legion_post_tools -d synthetic_queue -Atc \
+    "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker' AND last_heartbeat_at > CURRENT_TIMESTAMP - INTERVAL '1 minute'"
+}
 for ((attempt = 1; attempt <= 30; attempt++)); do
-  workers="$(docker exec "$database" psql -U legion_post_tools -d synthetic_queue -Atc \
-    "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker' AND last_heartbeat_at > CURRENT_TIMESTAMP - INTERVAL '1 minute'")"
+  workers="$(worker_count)"
   [[ "$workers" -gt 0 ]] && break
   sleep 1
 done
@@ -75,11 +103,49 @@ done
 docker run --name "$verification" --network "$network" --memory 512m --memory-swap 512m \
   --volumes-from "$application" "${smoke_environment[@]}" --entrypoint ./bin/rails \
   "$image" runner script/production_startup_smoke.rb | tee "$output/database-job-smoke.txt"
-docker top "$application" -eo pid,args | awk '/puma: cluster worker/ {count++} END {exit count != 2}'
-pid="$(docker inspect --format '{{.State.Pid}}' "$application")"
-cgroup="/sys/fs/cgroup$(awk -F: '$1 == "0" {print $3}' "/proc/$pid/cgroup")"
-cat "$cgroup/memory.peak" > "$output/startup-memory.peak"
-cat "$cgroup/memory.events" > "$output/startup-memory.events"
-awk '$1 ~ /^oom/ && $2 != 0 {exit 1}' "$output/startup-memory.events"
+check_web_memory "$application" startup
 docker stats --no-stream "$application" > "$output/startup-stats.txt"
+
+# Keep the original app and its queue worker serving until the final health
+# check. Only the secondary web container is restarted and replaced.
+start_reader() {
+  start_application "$reader" --network-alias smoke-web
+  wait_for_application "$reader"
+}
+stop_reader() {
+  local stage="$1"
+  docker stop --signal TERM "$reader"
+  docker inspect --format '{{json .State}}' "$reader" > "$output/$stage-stopped.json"
+  verify_reader_stop "$output/$stage-stopped.json"
+}
+check_storage() {
+  docker run --rm --network "$network" --memory 512m --memory-swap 512m \
+    --volumes-from "$reader" "${smoke_environment[@]}" --entrypoint ./bin/rails \
+    "$image" runner script/storage_persistence_smoke.rb "$1" | tee "$output/storage-$1.txt"
+  check_web_memory "$reader" "$1"
+}
+start_reader
+check_storage upload
+stop_reader upload
+docker start "$reader"
+wait_for_application "$reader"
+check_storage restart
+stop_reader restart
+docker logs "$reader" > "$output/before-replacement.log" 2>&1
+docker rm "$reader"
+start_reader
+check_storage replacement
+docker exec "$reader" curl --fail --silent --header 'X-Forwarded-Proto: https' \
+  http://127.0.0.1/help/sign-in > "$output/sign-in-help.html"
+grep -q 'Send my sign-in email' "$output/sign-in-help.html"
+check_web_memory "$reader" help
+docker run --rm --network "$network" --memory 512m --memory-swap 512m \
+  "${smoke_environment[@]}" --entrypoint ./bin/rails "$image" runner \
+  'expected = HelpTopic::TOPICS.map { |topic| "#{topic.guide}.md" }.uniq.sort
+   abort "Unexpected packaged guides" unless Dir.children(HelpTopic.guide_directory).sort == expected
+   HelpTopic::TOPICS.each(&:markdown)
+   puts "Packaged Help guides and public sign-in instructions passed."'
+docker exec "$application" curl --fail --silent --output /dev/null http://127.0.0.1/up
+check_web_memory "$application" final
+[[ "$(worker_count)" -gt 0 ]] || { echo 'Lost Solid Queue heartbeat during storage check' >&2; exit 1; }
 echo 'Production startup, migrations, assets, two Puma workers, cache, Solid Queue heartbeat and synthetic purge passed with a 512 MiB app and separate 512 MiB verification helper.'

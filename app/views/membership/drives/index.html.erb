@@ -1,6 +1,7 @@
 <% content_for :title, @buddy_task ? "Buddy Check drives" : "Membership drives" %>
 <div class="page-lead"><h1 class="page-title"><%= @purpose == "buddy_check" ? "Buddy Check drives" : "Membership drives" %></h1><p class="page-sub">Assign callers, open call sheets, and enter returned results.</p></div>
 <%= render @buddy_task ? "buddy_checks/navigation" : "membership/navigation", current: :drives %>
+<%= render "membership/drives/help", buddy: @buddy_task %>
 <% unless @buddy_task %>
 <%= form_with url: membership_drives_path, method: :get, class: "membership-toolbar" do |form| %>
   <div class="fl"><%= form.label :membership_year, "Membership year" %><%= form.number_field :membership_year, value: @membership_year, min: 2000, max: 2100, class: "f" %></div>

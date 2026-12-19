@@ -16,27 +16,22 @@ login account automatically during a roster import.
 
 ## Sign In with Email
 
+<!-- help:sign-in -->
+Use the email address on your American Legion membership record. You do not need
+a password. Never forward the email or share the code.
+
 1. Open your Post's LegionPostTools website.
-2. Enter the email address on your American Legion membership record.
+2. Enter your **Email address**.
 3. Select **Send my sign-in email**.
 4. Keep that page open and check your email.
-5. Open the message from LegionPostTools and use either of these choices:
-   - Select **Continue to LegionPostTools**, then select **Finish signing in**.
-   - Or return to the page you kept open, enter the 8-digit code from the email, and
-     select **Finish signing in**.
+5. In the email, select **Continue to LegionPostTools**, then **Finish signing in**.
+   If you read email on a different device, return to the page you kept open,
+   enter the **8-digit sign-in code** and select **Finish signing in** there.
 
 The link and code work once and expire after 15 minutes. Using one makes the other stop
-working. If they expire, return to the sign-in page and request a new email.
-
-## Returning to the Website
-
-In the same browser, you stay signed in unless you sign out, clear cookies, or leave the
-site unused for 180 days. Opening a saved sign-in page takes you straight to your
-dashboard when you are already signed in. On a shared device, sign out when you finish.
+working. If they expire, choose **Request another email** and use the newest message.
 
 ## If the Email Does Not Arrive
-
-First:
 
 1. Wait a few minutes.
 2. Check your Spam or Junk folder.
@@ -44,11 +39,9 @@ First:
 
 If you request another email, enter the code from the newest one.
 
-For privacy, the website shows the same “check your email” message even when an address
+For privacy, the website shows the same “Check your email” message even when an address
 does not have an enabled login account. If no email arrives, contact your Commander,
 Adjutant, or the person who manages the Post's website.
-
-You can say:
 
 > I am trying to sign in to the Post website, but I did not receive the sign-in email.
 > Please check that my login is enabled and that my American Legion membership record
@@ -63,6 +56,13 @@ the corrected address.
 
 This may not happen immediately. Ask the person helping you to tell you when the
 correction has reached the Post website.
+
+## Returning to the Website
+
+In the same browser, you stay signed in unless you sign out, clear cookies, or leave the
+site unused for 180 days. Opening a saved sign-in page takes you straight to your
+dashboard when you are already signed in. On a shared device, sign out when you finish.
+<!-- /help -->
 
 ## Keep Your Sign-in Email Private
 
@@ -101,7 +101,7 @@ continue to work exactly as before. You can add a passkey later from your profil
 
 ## Opening a Link to a Meeting or Member Page
 
-If a Post member sends you a meeting or agenda link, sign in using the same browser
+If a Post member sends you a meeting, agenda or Help link, sign in using the same browser
 that opened it. After you finish, the website returns to that page if you still have
 permission to see it. This return is saved for 15 minutes. Opening another supported
 member page before signing in replaces the saved destination.

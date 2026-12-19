@@ -17,3 +17,13 @@ require_isolated_image_runner() {
 docker() {
   command docker --host unix:///var/run/docker.sock "$@"
 }
+
+# Only after an intentional docker stop --signal TERM. The server can return
+# normally or propagate the requested signal (128 + 15). A kill is a failure.
+verify_reader_stop() {
+  ruby -rjson -e '
+    state = JSON.parse(File.read(ARGV.fetch(0)))
+    stopped = state.values_at("Status", "Running", "OOMKilled", "Error") == ["exited", false, false, ""]
+    abort "Storage reader did not stop cleanly. See #{ARGV[0]}" unless stopped && [0, 143].include?(state.fetch("ExitCode"))
+  ' "$1"
+}

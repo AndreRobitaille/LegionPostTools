@@ -1,0 +1,19 @@
+<% content_for :title, "Help" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+
+<div class="help-workspace">
+  <div class="page-lead">
+    <h1 class="page-title">Help</h1>
+    <p class="page-sub">Choose a task for your current Post duties.</p>
+  </div>
+  <% @groups.each do |group, topics| %>
+    <section>
+      <%= render "shared/section_header", label: group, heading_tag: :h2 %>
+      <div class="mrow-list">
+        <% topics.each do |topic| %>
+          <%= render "shared/workspace_destination", label: topic.title, description: topic.summary, path: help_topic_path(topic.id) %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

@@ -5,24 +5,32 @@ Implemented October 11, 2026. This is the first slice of the
 
 ## Who can use Membership?
 
-The **1st Vice Commander** handles membership. The **Commander** and **Adjutant**
-also have full membership access. Use these existing offices; a separate
-"Membership Officer" position is not needed.
+<!-- help:membership-access -->
+The **1st Vice Commander** handles membership. In the standard Post setup the
+current **Commander**, **1st Vice Commander** and **Adjutant** have full access
+through their dated Post roles. No separate “Membership Officer” position is needed.
+Everyone needs an enabled website login account.
 
-The standard American Legion Post preset supplies this access automatically:
+## Where to start
 
-| Person's current authority | Membership access |
-| --- | --- |
-| Current Commander, 1st Vice Commander, or Adjutant | Full workspace: member follow-up, drive management, dues and Post checks, and Adjutant summaries. |
-| Volunteer with an active drive assignment | Assigned members and permitted contact results, drive instructions, and their own call sheets. |
-| Other member or historical officeholder | No Membership destination unless another current role, assignment, or manual permission grants access. |
-| Application administrator or someone granted **Manage people and accounts** | Full workspace through application permissions. |
+- **Membership managers** open **Menu → Post duties → Officer tools → Membership**
+  for member follow-up, drives, dues, Post checks and Adjutant reports.
+- **Assigned volunteers** open **Menu → Your work → Your assigned calls**. They
+  see their assignments, instructions, permitted results and their own call sheets.
+- **Other members and former officers** need a current assignment, office or
+  permission to see Membership. Ask the drive lead to check the dates and caller
+  assignment. For office changes, ask a website administrator.
 
-Everyone needs an enabled website login account. Holding an office does not create
-that account or grant technical administration. Managers open **Menu → Post duties → Officer tools → Membership**. Assigned
-volunteers open **Menu → Your work → Your assigned calls**. These destinations
-appear only while access is current; direct URLs and the private API enforce the
-same boundary.
+## How access changes
+
+An administrator uses **Menu → Administration → Post positions** to choose which
+offices receive access. **People → Post Roles** records who holds each office and
+when. An office does not create a login account or make someone an administrator.
+
+Administrators and people with **Manage people and accounts** also have full
+membership access. Ending a role does not remove a separate manual grant. A
+volunteer only needs a drive assignment.
+<!-- /help -->
 
 ### Assign or end an officer's membership access
 
@@ -123,49 +131,68 @@ contacts that actually happened. There is no automated prompt or SMS sender yet.
 
 ### Give a volunteer assigned-member access
 
-A current membership manager can create a drive and assign callers without
-technical administration access:
+<!-- help:assign-callers -->
+Membership managers can assign volunteers. Each caller needs an enabled website
+account, even for paper calls. An assignment also gives that caller website
+access to the assigned members. There is no paper-only account option.
 
-1. Open **Membership → Drives** and choose the membership year.
-2. Select **Create membership drive**, enter the drive name, purpose, start/end
-   dates, and optional call script, then select **Create drive**. You can also open
-   an existing drive for that year.
+1. Open **Membership → Drives**. Check **Membership year** and select **Show drives**.
+2. Open a drive or select **Create membership drive**. Fill in **Drive name**,
+   **Purpose**, **Starts on**, **Ends on** and any **Call script or instructions**.
+   Select **Create drive**.
 3. Under **Assign members to a caller**, select the volunteer under **Caller**.
 4. Set **Access through** to a date within the drive's start/end dates.
-5. Check **Members to assign**, then select **Assign selected members**.
+5. Under **Members to assign**, check the names, then select **Assign selected members**.
+6. Check the caller and dates under **Assigned members** before printing.
 
-The assignment automatically grants scoped website access. Volunteers do not
-need a Post office or **Manage people and accounts** permission. A future drive
-does not grant access until its start date. Access lasts through **Access through**,
-unless **Revoke assignment**, **Close drive**, or disabled sign-in ends it earlier.
+Volunteers do not need a Post office or **Manage people and accounts** permission.
+Access starts on the drive's start date and lasts through **Access through**.
+Revoking an assignment, closing the drive or disabling sign-in can end it earlier.
 
-**Caller** lists people with enabled website login accounts, not every person on
-the National roster. If a volunteer is missing, an administrator should check
-**People → person → Login Account**. For an eligible person without an account,
-enter a unique **Login email** and select **Create login account**. Roster-backed
-accounts still follow [National roster sign-in eligibility](USER_MANAGEMENT_GUIDE.md#are-members-enabled-or-disabled-by-default).
+If a volunteer is missing from **Caller**, ask a website administrator to check
+**People → Login Account** for that person. To end access early, open
+**Manage assignment access** for that member and select **Revoke assignment**.
+Use **Close drive** to end all assignments on that drive.
 
-Every purpose excludes deceased and removed records.
-Renewal candidates also omit paid members, payments awaiting verification, unclear
-standing awaiting officer review, declined renewal, paused contact, and future
-callbacks. Expired members can still need renewal help. Welcome and Buddy Check purposes are
-separate; Buddy Checks cannot record dues solicitation outcomes. Volunteers can
-record contacts for their assigned members, see their own recent results (including
-officer transcription or review of their assigned calls), and print their own
-current assignments needing contact. Fresh PDFs recheck each member's next step
-and omit completed or deferred work. They cannot see financial history, another caller's notes,
-or separate individual officer notes. Officers see all work and can transcribe
-returned sheets, including sheets for expired or revoked assignments.
+## Who appears on the list?
+
+All drives exclude deceased and removed members. Renewal lists also skip paid
+members, payments awaiting verification, unclear standing awaiting officer review,
+declined renewals, paused contact and future callbacks. Expired members can still
+need renewal help. Welcome calls and Buddy Checks are separate. Buddy Checks
+cannot record dues solicitation outcomes.
+
+## What can callers see?
+
+Volunteers can record contacts for their assigned members and see recent results
+for their own calls, including an officer’s transcription or review. They cannot
+see financial history, another caller’s notes or separate officer notes.
+
+Fresh PDFs show only current assignments needing contact. Managers can see all
+work and enter results for expired or revoked assignments.
+<!-- /help -->
+
+For account creation, see [National roster sign-in eligibility](USER_MANAGEMENT_GUIDE.md#are-members-enabled-or-disabled-by-default).
 
 ### Print call sheets
 
-1. Open **Membership → Drives** and select the drive.
-2. Assign members to callers first; the PDF uses those assignments.
-3. Near the top of the drive page, choose an individual caller or **All callers**
-   under **Call sheets for**. Volunteers have no caller selector and always receive
-   only their own permitted assignments.
+<!-- help:call-sheets -->
+Managers can print for the team. Volunteers can print only their own current
+assignments. A named paper caller still needs an enabled account and receives
+website access to assigned members.
+
+1. In **Menu → Help → Print call sheets**, choose **Membership drives** for
+   renewal or welcome calls. For welfare calls, choose **Buddy Check drives**.
+   Callers see links for their
+   current assignments. Pick the year of the assignment if several appear.
+2. Open the drive by name. On the Membership list, use **Membership year**
+   and **Show drives** to change years. Buddy Checks have their own list.
+3. Managers choose a caller or **All callers** under **Call sheets for**.
+   Volunteers can go straight to the next step.
 4. Select **Open call sheets PDF**, then use the PDF viewer's print button or
    **Ctrl+P** / **Cmd+P**.
+
+## If the sheet is empty
 
 The finished Letter-size document includes member contact blocks, result choices,
 callbacks, and writing space. Expired or revoked assignments are excluded, and
@@ -173,18 +200,30 @@ assigned members must need contact now to appear. If no blocks appear, check the
 assignments and each member's current next step. Member numbers, mailing addresses,
 financial history, and private contact notes are excluded.
 
+Ask the drive lead to check your assignment if your list looks wrong. Paper
+copies cannot be recalled. Check the current list before calling, keep the
+sheets private and return them to the drive lead.
+<!-- /help -->
+
 ### Work from paper and enter returned results
 
-A volunteer can make calls using printed sheets without signing in. An officer
-can print the sheets and enter the returned results. **Current limitation:** the
-named caller must still have an enabled website account, and assigning their
-members also grants scoped website access. There is no separate paper-only caller
-option that avoids creating or granting access to a login account.
+<!-- help:paper-results -->
+A membership manager can print and enter sheets for a volunteer who works on paper.
+The named caller still needs an enabled account and gets website access to the
+assigned members. There is no separate paper-only caller option.
 
-To enter returned results, open the drive, select the assigned member, choose
-**Record contact or review**, record the
-actual contact date and result, and enter the block's reference under
-**Paper reference (when entering a call sheet)**. This prevents duplicate paper entry.
+1. In **Membership → Drives**, open the drive. Find the member and caller under
+   **Assigned members**. Select **Open caller work**.
+2. Choose **Record contact or review** or **Add a review or returned paper result**.
+3. Check **Drive and assigned caller**. Enter the actual call date in **Contact or
+   review date**, choose the **Channel** and answer **What happened?**
+4. Copy the reference from the member's block into **Paper reference (when entering
+   a call sheet)**. It prevents a second entry of the same result.
+5. Include any agreed callback. Select **Record contact** and check the new history.
+   If the reference was already recorded, check the existing entry before trying again.
+
+## When another result already exists
+
 The selected assignment identifies the caller; the signed-in person is separately
 recorded as the recorder. Actual contact dates determine ordering, so entering an
 older sheet does not replace a newer result or callback. A paper result from the
@@ -192,6 +231,7 @@ same day also preserves the digital next step, since the sheet does not establis
 which contact happened later. An officer can choose **Officer review of a recorded
 result**, enter an explanation and the confirmed next step, and leave the paper
 reference blank. This records a review rather than claiming a new call occurred.
+<!-- /help -->
 
 **Do not contact for this purpose** pauses that purpose across membership years
 and roster imports. Only an officer can restore permission, with a reason. Other
