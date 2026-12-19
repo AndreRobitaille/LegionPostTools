@@ -35,8 +35,14 @@ The actual final image runs synthetic checks without production keys:
   internal network, synthetic databases and disposable storage volume; its extra
   Rails process does not consume the app's unchanged 512 MiB budget. Container
   state/limits are retained on failure. Containers and disposable volumes are removed.
-- The startup smoke uploads one synthetic text file through the meeting transcript
-  service. A separate verifier compares the Active Storage bytes and reads the file
+- After the two-worker startup and background job checks pass, the workflow
+  stops that container. The storage check runs the same image with two Puma
+  workers, without the in-Puma queue processes, on the same isolated database
+  and named volume. Each web container and verifier retains a 512 MiB limit.
+  Each stage records the web memory peak and fails on any OOM event. This
+  separates the API read workload from the combined queue startup measurement.
+  The verifier uploads one synthetic text file through the meeting transcript
+  service, compares the Active Storage bytes and reads the file
   through the running web app with a short-lived synthetic credential. It checks
   the same URL without credentials for a 401. It repeats both reads after a
   container restart and after replacing the container on the same named volume.

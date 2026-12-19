@@ -37,10 +37,10 @@ client = Net::HTTP.new("smoke-web", 80, nil)
 client.open_timeout = 5
 client.read_timeout = 15
 handbook = client.get("/api", authorized)
-abort "Transcript read unavailable" unless handbook.code == "200" && handbook.body.include?("transcript?include_content=true")
+abort "Handbook unavailable during #{phase} (HTTP #{handbook.code})" unless handbook.code == "200" && handbook.body.include?("transcript?include_content=true")
 path = "/api/meetings/#{source.meeting_id}/transcript?include_content=true"
 response = client.get(path, authorized)
-abort "Authorized read failed" unless response.code == "200" && JSON.parse(response.body).dig("transcript", "content") == sample
+abort "Authorized read failed during #{phase} (HTTP #{response.code})" unless response.code == "200" && JSON.parse(response.body).dig("transcript", "content") == sample
 denied = client.get(path, headers)
 abort "Unauthorized read was not denied" unless denied.code == "401" && !denied.body.include?(sample)
 puts "Storage #{phase} passed. Disk /rails/storage, #{sample.bytesize} bytes, SHA256 #{digest}, authorized 200, anonymous 401."

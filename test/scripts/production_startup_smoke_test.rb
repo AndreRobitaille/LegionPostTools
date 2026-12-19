@@ -163,7 +163,9 @@ class ProductionStartupWorkflowTest < Minitest::Test
     assert JSON.parse(File.read("#{@directory}/output/verification-state.json")).fetch("OOMKilled")
     refute JSON.parse(File.read("#{@directory}/output/startup-state.json")).fetch("OOMKilled")
     assert_equal 536870912, JSON.parse(File.read("#{@directory}/output/verification-config.json")).fetch("Memory")
-    removal = calls.find { |args| args.take(2) == %w[rm -fv] }
+    assert_includes app, "SOLID_QUEUE_IN_PUMA=true"
+    assert_includes app, "WEB_CONCURRENCY=2"
+    removal = calls.find { |args| args.take(2) == %w[rm -fv] && args.include?(app_name) }
     assert_includes removal, app_name
     assert_includes removal, probe_name
     storage = app[app.index("--volume") + 1].split(":").first
