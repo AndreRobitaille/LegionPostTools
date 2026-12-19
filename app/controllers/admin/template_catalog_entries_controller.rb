@@ -46,9 +46,9 @@ module Admin
     end
 
     def entry_params
-      attributes = params.require(:agenda_item_catalog_entry).permit(
+      attributes = params.expect(agenda_item_catalog_entry: [
         :title, :summary, :category, :behavior_type, :body, :commander_notes, :show_wording_on_agenda, :show_wording_in_minutes
-      )
+      ])
       # Legacy headings and categories are preserved only on existing entries.
       attributes[:category] = nil unless AgendaItemCatalogEntry::CATEGORIES.key?(attributes[:category])
       attributes[:behavior_type] = nil unless AgendaItemCatalogEntry::EDITABLE_BEHAVIOR_TYPES.key?(attributes[:behavior_type])

@@ -94,6 +94,22 @@ class Admin::TemplateCatalogEntriesControllerTest < ActionDispatch::IntegrationT
     assert_equal "Harbor report", @section.agenda_items.sole.title
   end
 
+  test "form identity belongs to its user and legacy headings cannot enter through a forged request" do
+    form = open_form
+    assert_no_difference [ "AgendaItemCatalogEntry.count", "MeetingTypeAgendaItem.count" ] do
+      post destination, params: form.merge(agenda_item_catalog_entry: "wrong shape")
+      assert_response :bad_request
+      post destination, params: form.deep_merge(agenda_item_catalog_entry: { behavior_type: "section_heading", category: "ceremony" })
+      assert_response :unprocessable_entity
+      assert_select "option[value=section_heading]", count: 0
+      second = User.create!(person: Person.create!(first_name: "Lee", last_name: "Officer"), email_address: "second@example.test")
+      second.permission_grants.create!(capability: "manage_agendas")
+      sign_in_as(second)
+      post destination, params: form
+      assert_match(/Choose the section again/, flash[:alert])
+    end
+  end
+
   test "a different or removed destination and an invalid form cannot silently select another section" do
     form = open_form
     assert_no_difference [ "AgendaItemCatalogEntry.count", "MeetingTypeAgendaItem.count" ] do

@@ -42,9 +42,13 @@ class MeetingTypesSystemTest < ApplicationSystemTestCase
     click_link "Create a new item"
     assert_button "Create and add", disabled: false
     fill_in "Summary or guidance", with: "Invite visiting officers to introduce themselves"
+    find("lexxy-editor[name='agenda_item_catalog_entry[body]'] [contenteditable='true']").send_keys("Welcome guests.")
+    find("lexxy-editor[name='agenda_item_catalog_entry[commander_notes]'] [contenteditable='true']").send_keys("Check the sign-in sheet.")
     click_button "Create and add"
     assert_selector "[role=alert]", text: /Title can't be blank/
     assert_field "Summary or guidance", with: "Invite visiting officers to introduce themselves"
+    assert_selector "lexxy-editor [contenteditable='true']", text: "Welcome guests."
+    assert_selector "lexxy-editor [contenteditable='true']", text: "Check the sign-in sheet."
     assert_text "PEC Meeting · Call to Order"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
     capture_system_screenshot("catalog-error-phone")
@@ -58,6 +62,9 @@ class MeetingTypesSystemTest < ApplicationSystemTestCase
     refresh
     assert_selector "#meeting_type_agenda_section_#{section.id} .agenda-item-name", text: "Visiting officers", count: 1
     assert_equal 1, @organization.agenda_item_catalog_entries.active.where(title: "Visiting officers").count
+    item = section.agenda_items.find_by!(title: "Visiting officers")
+    assert_includes item.body.to_plain_text, "Welcome guests."
+    assert_includes item.commander_notes.to_plain_text, "Check the sign-in sheet."
   ensure
     page.current_window.resize_to(1400, 1400)
   end
