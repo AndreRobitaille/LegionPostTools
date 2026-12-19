@@ -114,12 +114,9 @@ start_reader() {
 }
 stop_reader() {
   local stage="$1"
-  docker stop "$reader"
+  docker stop --signal TERM "$reader"
   docker inspect --format '{{json .State}}' "$reader" > "$output/$stage-stopped.json"
-  if [[ "$(docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' "$reader")" != "false 0" ]]; then
-    echo "Storage reader did not stop cleanly after $stage" >&2
-    return 1
-  fi
+  verify_reader_stop "$output/$stage-stopped.json"
 }
 check_storage() {
   docker run --rm --network "$network" --memory 512m --memory-swap 512m \

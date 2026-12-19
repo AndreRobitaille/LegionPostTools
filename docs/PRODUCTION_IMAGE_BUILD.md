@@ -47,6 +47,8 @@ The actual final image runs synthetic checks without production keys:
   the same URL without credentials for a 401. It repeats both reads after a
   restart of the second container and after replacing it on the same named volume.
   Separate stop and start steps retain the exit status of each reader shutdown.
+  After a requested SIGTERM, the reader must exit normally or propagate that
+  signal (143). Forced kills, OOM events and Docker errors fail the check.
   The original app must still pass health, worker and memory checks at the end.
   The three storage logs record size, SHA-256 and HTTP results. A missing mount,
   changed file or failed authorization check prevents export.
