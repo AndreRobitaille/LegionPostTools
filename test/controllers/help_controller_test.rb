@@ -87,7 +87,7 @@ class HelpControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[value='Open call sheets PDF']"
     get help_topic_path("call-sheets")
     assert_select ".help-instructions", text: /Open call sheets PDF/
-    assert_select ".help-workspace a[href=?]", membership_drives_path
+    assert_select ".help-workspace a[href=?]", membership_drives_path(membership_year: @year)
     assert_denied "paper-results"
     assert_denied "assign-callers"
     @assignment.update!(expires_on: Organization.current_local_date)
@@ -105,6 +105,32 @@ class HelpControllerTest < ActionDispatch::IntegrationTest
     get print_membership_drive_path(@drive, membership_year: @year)
     assert_response :forbidden
     assert_select "a[href=?]", help_topic_path("membership-access")
+  end
+
+  test "printing links follow the caller's permitted drive types and years without crossing into other work" do
+    buddy = @organization.membership_drives.create!(title: "Friendly visits", purpose: "buddy_check", membership_year: @year - 1,
+      starts_on: @drive.starts_on, ends_on: @drive.ends_on, created_by: @officer)
+    assignment = buddy.assignments.create!(person: @unassigned, assigned_to: @volunteer, assigned_by: @officer, expires_on: buddy.ends_on)
+    buddy_url = membership_drives_path(purpose: "buddy_check", membership_year: buddy.membership_year)
+    membership_url = membership_drives_path(membership_year: @year)
+    sign_in_as(@volunteer)
+    get help_topic_path("call-sheets")
+    assert_select ".help-workspace a[href=?]", membership_url
+    assert_select ".help-workspace a[href=?]", buddy_url
+    get buddy_url
+    assert_response :success
+    assert_select "a[href=?]", membership_drive_path(buddy, membership_year: buddy.membership_year)
+    assert_select ".drive-help a", count: 1
+    assert_select ".drive-help a[href=?]", help_topic_path("call-sheets")
+    assert_no_match(/Fall renewal calls/, response.body)
+    assignment.update!(revoked_at: Time.current)
+    get help_topic_path("call-sheets")
+    assert_select ".help-workspace a[href=?]", membership_url
+    assert_select ".help-workspace a[href=?]", buddy_url, count: 0
+    sign_in_as(@officer)
+    get help_topic_path("call-sheets")
+    assert_select ".help-workspace a[href=?]", membership_drives_path(purpose: "buddy_check")
+    assert_select ".help-workspace a[href=?]", membership_drives_path
   end
 
   test "a membership lead sees assignment and transcription tasks until the last source of access ends" do

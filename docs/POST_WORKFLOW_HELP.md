@@ -33,6 +33,9 @@ assignment and paper results to managers, and account and position guidance
 to settings administrators. Recompute authority on each request, including
 bookmarks after turnover, drive closure or assignment expiry. When a reader
 loses access, explain how to get help without disclosing work records.
+The printing topic links to the separate Membership and Buddy Check drive lists.
+For volunteers, retain only the purposes and years of accessible assignments.
+Keep renewal and dues controls outside the Buddy Check workflow.
 
 Only explicitly selected sections from maintained guides may appear. Use
 stable topic names in URLs, render Markdown with a restricted HTML allowlist,

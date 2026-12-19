@@ -11,7 +11,7 @@
   <% if @access.manager? %><div class="fl"><%= form.label :caller_id, "Call sheets for" %><%= form.select :caller_id, [["All callers", ""]] + @callers.map { |caller| [caller.person.full_name, caller.id] }, {}, class: "f" %></div><% end %>
   <%= form.submit "Open call sheets PDF", class: "btn-secondary" %>
 <% end %>
-<%= render "membership/drives/help" unless buddy_drive %>
+<%= render "membership/drives/help", buddy: buddy_drive %>
 <%= render "shared/section_panel", label: "Assigned members" do %>
   <% if @assignments.empty? %><p>No assignments yet.</p><% end %>
   <% @assignments.each do |assignment| %>

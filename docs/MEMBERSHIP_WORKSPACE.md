@@ -181,9 +181,12 @@ Managers can print for the team. Volunteers can print only their own current
 assignments. A named paper caller still needs an enabled account and receives
 website access to assigned members.
 
-1. Managers open **Membership → Drives**. Volunteers open **Menu → Your assigned calls**
-   and select **Drives**.
-2. Check **Membership year**, select **Show drives** and open the drive.
+1. In **Menu → Help → Print call sheets**, choose **Membership drives** for
+   renewal or welcome calls. For welfare calls, choose **Buddy Check drives**.
+   Callers see links for their
+   current assignments. Pick the year of the assignment if several appear.
+2. Open the drive by name. On the Membership list, use **Membership year**
+   and **Show drives** to change years. Buddy Checks have their own list.
 3. Managers choose a caller or **All callers** under **Call sheets for**.
    Volunteers can go straight to the next step.
 4. Select **Open call sheets PDF**, then use the PDF viewer's print button or

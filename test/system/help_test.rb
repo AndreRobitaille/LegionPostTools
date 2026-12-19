@@ -97,6 +97,26 @@ class HelpSystemTest < ApplicationSystemTestCase
     capture_system_screenshot("help-access-narrow")
   end
 
+  test "a Buddy Check caller can return from printing help without landing in renewal drives" do
+    @drive.update!(title: "Friendly visits", purpose: "buddy_check")
+    system_sign_in(@volunteer)
+    page.current_window.resize_to(390, 900)
+    click_button "Menu"
+    click_link "Help", exact: true
+    click_link "Print call sheets"
+    assert_link "Buddy Check drives"
+    assert_no_link "Membership drives"
+    click_link "Buddy Check drives"
+    assert_selector "h1", text: "Buddy Check drives"
+    click_link @drive.title
+    assert_button "Open call sheets PDF"
+    click_link "How to print call sheets"
+    assert_text "Buddy Check drives"
+    assert_no_overflow
+    click_link "Buddy Check drives"
+    assert_link @drive.title
+  end
+
   private
 
   def check_readable

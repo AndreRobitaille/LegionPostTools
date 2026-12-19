@@ -40,7 +40,11 @@
       <% else %>
         <%= link_to "Contact the Post", post_contact_path, class: "btn-primary" %>
       <% end %>
-    <% when "assign-callers", "call-sheets", "paper-results" %>
+    <% when "call-sheets" %>
+      <% call_sheet_destinations.each do |label, path| %>
+        <%= link_to label, path, class: "btn-secondary" %>
+      <% end %>
+    <% when "assign-callers", "paper-results" %>
       <%= link_to "Open drives", membership_drives_path, class: "btn-primary" %>
     <% when "login-accounts", "post-roles" %>
       <%= link_to "Open People", people_path, class: "btn-primary" %>
