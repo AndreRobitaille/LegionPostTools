@@ -1,12 +1,15 @@
 <% content_for :title, "Add catalog item to #{@meeting_type.name}" %>
-<a class="back" href="<%= edit_admin_meeting_type_path(@meeting_type) %>">&larr; <%= @meeting_type.name %></a>
+<a class="back" href="<%= edit_admin_meeting_type_path(@meeting_type, anchor: dom_id(@agenda_section)) %>">&larr; <%= @meeting_type.name %></a>
 
 <div class="page-lead">
   <h1 class="page-title">Add catalog item</h1>
-  <p class="page-sub">Choose an item for <strong><%= @agenda_section.title %></strong>.</p>
+  <p class="page-sub">Choose an item below or create one the Post can use again.</p>
 </div>
 
-<div class="picker-destination"><span>Adding to</span><strong><%= @agenda_section.title %></strong></div>
+<div class="catalog-picker-actions">
+  <%= render "admin/meeting_type_agenda_items/destination", meeting_type: @meeting_type, section: @agenda_section %>
+  <%= link_to "Create a new item", new_admin_meeting_type_agenda_section_catalog_entry_path(@meeting_type, @agenda_section), class: "btn-secondary" %>
+</div>
 
 <div class="mrow-list">
   <% @entries_by_category.each do |category, entries| %>

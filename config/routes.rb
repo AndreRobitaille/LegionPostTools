@@ -157,6 +157,7 @@ Rails.application.routes.draw do
       resources :agenda_sections, controller: "meeting_type_agenda_sections", except: %i[index show] do
         post :reorder, on: :collection
         patch :move, on: :member
+        resource :catalog_entry, controller: "template_catalog_entries", only: %i[new create]
       end
       resources :agenda_items, controller: "meeting_type_agenda_items", as: :agenda_items, only: %i[new create edit update destroy] do
         post :reorder, on: :collection

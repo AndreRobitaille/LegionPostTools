@@ -1022,6 +1022,14 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
 
 .picker-destination { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; padding: 10px 14px; color: var(--color-navy); background: var(--color-paper); border: 1px solid var(--rule); border-left: 3px solid var(--color-gold); border-radius: var(--radius-control); font-size: 16px; }
 .picker-destination span { color: var(--color-muted); font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.catalog-picker-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 16px 0 22px; }
+.catalog-picker-actions .picker-destination { margin: 0; }
+.picker-destination strong { overflow-wrap: anywhere; min-width: 0; }
+.catalog-entry-task { max-width: var(--w-form); }
+.catalog-entry-task .picker-destination { margin: 6px 0 12px; }
+.agenda-item-row:target { scroll-margin-top: 25vh; background: #fff7d8; box-shadow: inset 4px 0 var(--color-gold); }
+.catalog-entry-task .error-summary { color: var(--color-legionred); font-size: 16px; }
+.catalog-entry-task .error-summary h2 { font-weight: 700; }
 
 /* Keep continuing-work identity beside the discussion, separate from its record. */
 .minutes-endeavor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid var(--color-gold); background: var(--color-paper); }
@@ -1711,7 +1719,8 @@ a.mrow-id:hover .mrow-name { text-decoration: underline; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Section head wraps: title first, then count and controls on their own row. */
   .agenda-section > .card-head { padding: 11px 12px; }
-  .agenda-section-actions { flex: 1 0 100%; justify-content: flex-end; }
+  .agenda-section-actions { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .agenda-section-actions .section-action { min-height: 44px; }
   .agenda-item-row { align-items: flex-start; flex-wrap: wrap; gap: 9px; padding: 12px 10px; }
   .agenda-item-copy { flex-basis: calc(100% - 48px); }
   .agenda-item-actions { align-items: stretch; flex-basis: calc(100% - 40px); flex-wrap: wrap; margin-left: 40px; }

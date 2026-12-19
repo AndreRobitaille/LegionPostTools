@@ -1,4 +1,4 @@
-<article class="card agenda-section" data-reorder-item data-reorder-id="<%= agenda_section.id %>">
+<article id="<%= dom_id(agenda_section) %>" class="card agenda-section" data-reorder-item data-reorder-id="<%= agenda_section.id %>">
   <header class="card-head">
     <%= render "shared/drag_handle", label: agenda_section.title, extra_class: "section-handle" %>
     <span class="agenda-section-num" aria-hidden="true"><%= section_number %></span>
@@ -27,7 +27,7 @@
       <div data-controller="reorder" data-reorder-url-value="<%= reorder_admin_meeting_type_agenda_items_path(meeting_type, meeting_type_agenda_section_id: agenda_section.id) %>">
         <div class="agenda-items" data-reorder-target="list">
           <% agenda_section.agenda_items.each do |item| %>
-            <div class="agenda-item-row" data-reorder-item data-reorder-id="<%= item.id %>">
+            <div class="agenda-item-row" id="<%= dom_id(item) %>" tabindex="-1" data-reorder-item data-reorder-id="<%= item.id %>">
               <%= render "shared/drag_handle", label: item.title %>
               <div class="agenda-item-copy">
                 <span class="agenda-item-name"><%= item.title %></span>

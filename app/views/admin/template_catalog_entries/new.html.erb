@@ -1,0 +1,12 @@
+<% content_for :title, "New catalog item" %>
+<% picker = new_admin_meeting_type_agenda_item_path(@meeting_type, meeting_type_agenda_section_id: @section.id) %>
+<div class="catalog-entry-task">
+  <%= link_to "← Choose an existing item", picker, class: "back" %>
+  <div class="page-lead">
+    <h1 class="page-title">New catalog item</h1>
+    <%= render "admin/meeting_type_agenda_items/destination", meeting_type: @meeting_type, section: @section %>
+    <p class="page-sub">Save this item in the Post’s catalog and add a copy to this template. Existing agendas stay the same.</p>
+  </div>
+  <%= render "admin/agenda_item_catalog_entries/form", entry: @entry, creation_token: @creation_token,
+        form_url: admin_meeting_type_agenda_section_catalog_entry_path(@meeting_type, @section), cancel_path: picker %>
+</div>
