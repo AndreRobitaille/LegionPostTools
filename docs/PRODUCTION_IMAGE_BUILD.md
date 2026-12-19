@@ -35,6 +35,13 @@ The actual final image runs synthetic checks without production keys:
   internal network, synthetic databases and disposable storage volume; its extra
   Rails process does not consume the app's unchanged 512 MiB budget. Container
   state/limits are retained on failure. Containers and disposable volumes are removed.
+- The startup smoke uploads one synthetic text file through the meeting transcript
+  service. A separate verifier compares the Active Storage bytes and reads the file
+  through the running web app with a short-lived synthetic credential. It checks
+  the same URL without credentials for a 401. It repeats both reads after a
+  container restart and after replacing the container on the same named volume.
+  The three storage logs record size, SHA-256 and HTTP results. A missing mount,
+  changed file or failed authorization check prevents export.
 
 No email or AI generation is requested. No production keys, databases, storage
 volumes or member rows enter this process. An internal network also prevents
