@@ -49,6 +49,7 @@ module NavigationHelper
   end
 
   def nav_section_for(path)
+    return :help if path == "/help" || path.start_with?("/help/")
     return :buddy_checks if path == "/buddy-checks" || path.start_with?("/buddy-checks/")
     return :buddy_checks if path.start_with?("/membership/buddy-attendance")
     return :profile if path.start_with?("/mobile/sessions")

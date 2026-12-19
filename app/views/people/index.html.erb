@@ -3,6 +3,11 @@
 <div class="page-lead">
   <h1 class="page-title">People</h1>
   <p class="page-sub"><%= pluralize(@officers.size + @members.size, "member") %></p>
+  <% if @can_manage %>
+    <%= link_to "Help with member accounts", help_topic_path("login-accounts"), class: "help-link" %>
+  <% else %>
+    <%= link_to "Who can use Membership?", help_topic_path("membership-access"), class: "help-link" %>
+  <% end %>
 </div>
 
 <% if full_membership_access? %>

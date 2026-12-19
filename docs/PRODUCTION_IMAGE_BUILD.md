@@ -42,6 +42,8 @@ The actual final image runs synthetic checks without production keys:
   container restart and after replacing the container on the same named volume.
   The three storage logs record size, SHA-256 and HTTP results. A missing mount,
   changed file or failed authorization check prevents export.
+- The replacement serves the public sign-in instructions. The verifier reads
+  every Help excerpt from the three operator guides in the actual image.
 
 No email or AI generation is requested. No production keys, databases, storage
 volumes or member rows enter this process. An internal network also prevents

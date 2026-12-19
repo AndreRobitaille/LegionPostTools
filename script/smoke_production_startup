@@ -104,4 +104,13 @@ docker rm -f "$application"
 start_application
 wait_for_application
 check_storage replacement
+docker exec "$application" curl --fail --silent --header 'X-Forwarded-Proto: https' \
+  http://127.0.0.1/help/sign-in > "$output/sign-in-help.html"
+grep -q 'Send my sign-in email' "$output/sign-in-help.html"
+docker run --rm --network "$network" --memory 512m --memory-swap 512m \
+  "${smoke_environment[@]}" --entrypoint ./bin/rails "$image" runner \
+  'expected = HelpTopic::TOPICS.map { |topic| "#{topic.guide}.md" }.uniq.sort
+   abort "Unexpected packaged guides" unless Dir.children(HelpTopic.guide_directory).sort == expected
+   HelpTopic::TOPICS.each(&:markdown)
+   puts "Packaged Help guides and public sign-in instructions passed."'
 echo 'Production startup, migrations, assets, two Puma workers, cache, Solid Queue heartbeat and synthetic purge passed with a 512 MiB app and separate 512 MiB verification helper.'

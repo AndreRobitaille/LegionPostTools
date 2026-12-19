@@ -59,15 +59,34 @@ results may lack names because they recorded only counts.
 
 ## Find a Member
 
+<!-- help:login-accounts -->
+You need **Manage app settings** to manage sign-in. A Post office by itself
+does not give that permission.
+
 1. Sign in and open **People**.
 2. Search by name or Member ID.
 3. Select the member's name.
+4. Under **Login Account**, check that sign-in is enabled and **Login email**
+   matches the member's address. Never ask for the member's sign-in code.
 
-Administrators can also use the **Can sign in?** filter on the People page:
+## When someone cannot sign in
 
-- **Yes** — has an enabled account;
-- **No** — has an account, but it is disabled; or
-- **No account** — needs email or roster-status review before an account can be created.
+On **People**, choose a status under **Can sign in?** and select **Apply filters**.
+
+- **Yes** means the account is enabled. Ask the member to check Spam or Junk
+  and use the newest email.
+- **No** means the account is disabled. Check the reason. For an eligible
+  member disabled by an administrator, confirm the address and choose
+  **Save email and enable sign-in** when access should resume.
+- **No account** means the person has no login. An Active or Grace member
+  with a unique, usable email normally gets one at roster import. After
+  confirming eligibility and identity, you can enter a unique **Login email**
+  and select **Create login account**.
+
+For a wrong roster email, ask the Commander or Adjutant to correct it at
+National Headquarters. Check the next roster import and have the member
+request a fresh sign-in email. Roster eligibility still applies.
+<!-- /help -->
 
 ## Review Automatically Created Accounts
 
@@ -162,6 +181,10 @@ not create an avoidable lockout.
 
 ## Make Someone a Post Officer
 
+<!-- help:post-roles -->
+You need **Manage app settings** to assign offices and change permissions.
+First check that the person has an enabled **Login Account**.
+
 Post roles are dated records. Keep their history instead of overwriting one officer with
 another.
 
@@ -175,19 +198,19 @@ To end a current role, select **End role** or enter the correct **Ended** date a
 **Save dates**. An assignment is active through its end date. A future start date does
 not make the role current until that date arrives.
 
-If the needed title is missing, go to **Admin → Post Positions** and add or activate the
+If the needed title is missing, go to **Menu → Administration → Post positions** and add or activate the
 position before assigning it. Do not create a second spelling of an existing office.
 
-### Membership Access Supplied by a Position
+## Membership Access Supplied by a Position
 
 In the standard American Legion Post setup, current assignments as Commander, 1st Vice
 Commander, and Adjutant are configured to provide full membership and renewal access.
-The 1st Vice Commander handles membership; do not create a separate "Membership Officer"
+The 1st Vice Commander handles membership. Do not create a separate "Membership Officer"
 position for that responsibility. Assign the existing office under **People → person →
 Post Roles**. No additional membership permission checkbox is needed. Other positions
 begin with ordinary member directory access.
 
-Under **Admin → Post Positions**, the **Full membership access** marker identifies a
+Under **Post Positions**, the **Full membership access** marker identifies a
 title that grants this access. **Grant membership access** and **Remove membership
 access** change the policy for everyone currently holding that position. Change this
 only as a deliberate Post policy decision. This access begins and
@@ -208,10 +231,15 @@ what the person can do in LegionPostTools. Grant only what the person actually n
 
 1. Make sure the person has a login account.
 2. Open the person's page and find **Login Account → Permissions**.
-3. Select the needed permissions.
+3. Under **Additional manual permissions**, select only the needed permissions.
 4. Select **Save permissions**.
 
-Important distinctions:
+Ending an office removes its automatic duties after the end date. It does not
+remove a separate manual grant. Review the checkboxes when officers change.
+For a volunteer caller, use a drive assignment instead.
+<!-- /help -->
+
+Keep these differences in mind when assigning permissions.
 
 - **Manage app settings** makes the person an application administrator who can manage
   accounts, roles, settings, and most operational areas. Reserve it for trusted people

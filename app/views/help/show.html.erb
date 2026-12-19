@@ -1,0 +1,51 @@
+<% content_for :title, @topic.title %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+
+<article class="help-workspace">
+  <% if authenticated? %>
+    <%= link_to "← Help", help_path, class: "help-link" %>
+  <% else %>
+    <% code = params[:from] == "code" %>
+    <div class="help-entry">
+      <%= entry_emblem %>
+      <%= link_to code ? "← Back to your code" : "← Back to sign in", code ? code_session_path : new_session_path, class: "help-link" %>
+    </div>
+  <% end %>
+  <h1 class="page-title"><%= @topic.title %></h1>
+
+  <% if @topic.id == "membership-access" %>
+    <p class="help-access">
+      <% if full_membership_access? %>
+        You have full Membership access.
+      <% elsif current_user.membership_workspace_access? %>
+        You have access to your assigned calls.
+      <% else %>
+        You have member access. There are no current Membership duties on your account.
+      <% end %>
+    </p>
+  <% end %>
+
+  <div class="help-instructions"><%= help_instructions(@topic) %></div>
+  <div class="btnrow">
+    <% case @topic.id %>
+    <% when "sign-in" %>
+      <% unless authenticated? %>
+        <%= link_to code ? "Return to your code" : "Return to sign in", code ? code_session_path : new_session_path, class: "btn-primary" %>
+      <% end %>
+    <% when "membership-access" %>
+      <% if full_membership_access? %>
+        <%= link_to "Open Membership", membership_root_path, class: "btn-primary" %>
+      <% elsif current_user.membership_workspace_access? %>
+        <%= link_to "Your assigned calls", membership_follow_up_path, class: "btn-primary" %>
+      <% else %>
+        <%= link_to "Contact the Post", post_contact_path, class: "btn-primary" %>
+      <% end %>
+    <% when "assign-callers", "call-sheets", "paper-results" %>
+      <%= link_to "Open drives", membership_drives_path, class: "btn-primary" %>
+    <% when "login-accounts", "post-roles" %>
+      <%= link_to "Open People", people_path, class: "btn-primary" %>
+      <%= link_to "Post positions", admin_position_titles_path, class: "btn-secondary" if @topic.id == "post-roles" %>
+    <% end %>
+    <%= link_to "All help topics", help_path, class: "help-link" if authenticated? %>
+  </div>
+</article>

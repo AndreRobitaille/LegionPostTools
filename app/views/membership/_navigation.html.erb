@@ -6,4 +6,5 @@
     <%= link_to "Adjutant report", membership_report_path(membership_year: @membership_year), aria: { current: current == :report ? "page" : nil } %>
     <%= link_to "Post checks", membership_post_checks_path(membership_year: @membership_year), aria: { current: current == :checks ? "page" : nil } %>
   <% end %>
+  <%= link_to "Membership help", help_topic_path("membership-access") %>
 </nav>

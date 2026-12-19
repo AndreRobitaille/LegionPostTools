@@ -19,6 +19,8 @@ gem "tailwindcss-rails"
 # Server-rendered calendar; application templates own its appearance.
 gem "simple_calendar", "~> 3.1"
 gem "icalendar", "~> 2.14"
+# Render selected sections of the maintained Post guides for in-app Help.
+gem "kramdown", "~> 2.5", require: false
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"

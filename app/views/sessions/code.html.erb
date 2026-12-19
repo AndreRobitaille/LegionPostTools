@@ -40,7 +40,9 @@
 
         <p class="entry-reassure">The code expires in 15 minutes.</p>
 
-        <p class="entry-email-help">No email? Check Spam or Junk.</p>
+        <p class="entry-email-help">No email? Check Spam or Junk.<br>
+          <%= link_to "Get help with your code", help_topic_path("sign-in", from: "code"), class: "help-link" %>
+        </p>
 
         <p class="entry-check-another"><%= link_to "Request another email", new_session_path, class: "btn-secondary" %></p>
       </div>

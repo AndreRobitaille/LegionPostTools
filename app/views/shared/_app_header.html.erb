@@ -65,6 +65,7 @@
           <section class="app-menu-actions app-menu-group" aria-labelledby="menu-account-heading">
             <h2 class="app-menu-heading" id="menu-account-heading">Your account</h2>
             <%= link_to "Your profile", profile_path, menu_link_attributes(:profile) %>
+            <%= link_to "Help", help_path, menu_link_attributes(:help) %>
             <%= button_to "Sign out", session_path, method: :delete, class: "app-menu-link app-menu-link--signout" %>
           </section>
         </div>

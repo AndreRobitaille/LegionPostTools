@@ -83,3 +83,34 @@ non-member file using the configured storage service and verify the mount,
 size and digest without reading member content. Keep release evidence separate
 from the synthetic application exercise. Do not restart production just for
 the check.
+
+## Keeping Help current
+
+The source for each topic is the text between the named opening comment
+and the next closing comment in a reviewed guide. For example, the sign-in
+topic in [the member guide](MEMBER_SIGN_IN_GUIDE.md) starts with
+`<!-- help:sign-in -->` and ends with `<!-- /help -->`. The other topics come
+from [Membership](MEMBERSHIP_WORKSPACE.md) and [user management](USER_MANAGEMENT_GUIDE.md).
+The URL uses the topic identifier, so changing a heading does not break bookmarks.
+
+1. When a screen changes, edit the relevant guide in the same change. Use the
+   visible labels, state who can act and explain how to recover. Keep names,
+   private examples, developer notes and unimplemented plans outside Help.
+2. For a new task, choose a stable lowercase identifier, add one marked passage
+   and register its title, summary, group, source and audience in
+   [HelpTopic](../app/models/help_topic.rb). Never nest or repeat markers.
+   Use prose, emphasis, lists, quotes and second- or third-level headings.
+   The renderer strips attributes, links and images. Add permission-checked
+   destinations in [the topic page](../app/views/help/show.html.erb) and
+   appropriate links beside the task. Public sign-in is the only anonymous route.
+3. For a new guide, review the entire file for inclusion in the image.
+   Add only its exact path to `.dockerignore` and the production image workflow.
+   Do not include the whole documentation tree.
+4. Extend [request coverage](../test/controllers/help_controller_test.rb) and
+   [browser coverage](../test/system/help_test.rb). Check the guide change in
+   the rendered page, including button names, the next action, narrow widths,
+   keyboard use and loss of access after the page is bookmarked.
+5. The app reads the guides in its deployed revision. The production image check
+   loads every excerpt and requests the public sign-in topic. A documentation
+   edit reaches members through the normal verified image release. No separate
+   content import or external publishing service is involved.

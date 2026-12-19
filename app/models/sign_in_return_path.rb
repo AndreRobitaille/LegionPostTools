@@ -5,7 +5,7 @@ class SignInReturnPath
   TTL = 15.minutes
   CALENDAR_EVENT_PATH = %r{\A/calendar_events/[1-9]\d*\z}
   NAVIGATION_PATHS = [
-    %r{\A/(?:dashboard|profile|officer-tools|contact)?\z},
+    %r{\A/(?:dashboard|profile|officer-tools|contact|help)?\z},
     %r{\A/meetings(?:/[1-9]\d*(?:/minutes)?)?\z},
     %r{\A/dated_agendas(?:/[1-9]\d*)?\z},
     %r{\A/people(?:/[1-9]\d*)?\z},
@@ -17,7 +17,10 @@ class SignInReturnPath
   ].freeze
 
   def self.allowed?(path)
-    path.is_a?(String) && NAVIGATION_PATHS.any? { |pattern| pattern.match?(path) }
+    return false unless path.is_a?(String)
+    return true if NAVIGATION_PATHS.any? { |pattern| pattern.match?(path) }
+
+    path.start_with?("/help/") && HelpTopic::TOPICS.any? { |topic| topic.audience != :public && path == "/help/#{topic.id}" }
   end
 
   def self.capture(request)

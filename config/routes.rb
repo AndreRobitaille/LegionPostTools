@@ -26,6 +26,8 @@ Rails.application.routes.draw do
     mount LetterOpenerWeb::Engine, at: "/letter_opener"
   end
   resource :setup, only: %i[new create], controller: "setup"
+  get "help", to: "help#index", as: :help
+  get "help/:id", to: "help#show", as: :help_topic
   resource :session, only: %i[new create destroy] do
     get :code, on: :collection
     post :code, on: :collection

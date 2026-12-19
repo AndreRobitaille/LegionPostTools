@@ -1,0 +1,5 @@
+<nav class="drive-help" aria-label="Drive help">
+  <%= link_to "How to assign volunteers", help_topic_path("assign-callers"), class: "help-link" if @access.manager? %>
+  <%= link_to "How to print call sheets", help_topic_path("call-sheets"), class: "help-link" %>
+  <%= link_to "How to enter returned call sheets", help_topic_path("paper-results"), class: "help-link" if @access.manager? %>
+</nav>
