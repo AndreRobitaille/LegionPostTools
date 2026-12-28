@@ -11,6 +11,30 @@ class Admin::HistorySubmissionsControllerTest < ActionDispatch::IntegrationTest
   end
   teardown { teardown_history }
 
+  test "signing in from the alert returns to the queue and rechecks the current office" do
+    alert = @record.deliveries.find_by!(kind: "commander")
+    destination = HistorySubmissions::Message.new(alert).payload.fetch(:variables).fetch(:action_url)
+    assert_equal admin_history_submissions_path, URI(destination).request_uri
+
+    [ true, false ].each do |still_commander|
+      reset!
+      get URI(destination).request_uri
+      assert_redirected_to new_session_path
+      link = MagicLink.create_for!(@commander)
+      @term.update!(ends_on: Organization.current_local_date - 1) unless still_commander
+      post magic_link_session_path, params: { token: link.token }
+      assert_redirected_to admin_history_submissions_path
+      follow_redirect!
+      if still_commander
+        assert_response :ok
+        assert_select "a[href=?]", admin_history_submission_path(@record), text: /Needs review/
+      else
+        assert_response :forbidden
+        assert_not_includes response.body, @record.reference
+      end
+    end
+  end
+
   test "the actual office and an explicit reviewer can find and open the private record" do
     @office.update!(name: "Presiding officer")
     [ @commander, @reviewer ].each do |user|

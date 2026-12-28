@@ -86,7 +86,11 @@ public snapshots or alert emails.
   and unavailable service (503). The server-only header
   `History-Validation-Only: 1` exercises authentication and validation, returning
   200 and `{"valid":true}` without creating a submission, storing files or sending
-  email. Never forward that header from a browser.
+  email. Never forward that header from a browser. Use a synthetic address
+  ending in `@example.invalid` for probes. The create path rejects the reserved
+  `.invalid` domain even if an intermediary removes the validation header.
+  Validation traffic uses a separate in-memory rate counter so it cannot write
+  to the production cache or consume the public site's submission quota.
 
 ## Mail and operation
 

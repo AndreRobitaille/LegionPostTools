@@ -37,6 +37,10 @@ module HistorySubmissions
     end
 
     def receive!(organization)
+      # Release probes use a reserved, undeliverable domain. Never turn a
+      # probe into a real submission if its validation header is stripped.
+      invalid("email", "Enter a working email address.") if @data.fetch("email").downcase.end_with?(".invalid")
+
       @organization = organization
       @digest = Digest::SHA256.hexdigest(JSON.generate([ @data.sort, @documents.map(&:sort) ]))
       existing = HistorySubmission.find_by(request_id: @data["request_id"])

@@ -48,6 +48,19 @@ class HistoryIntakesControllerTest < ActionDispatch::IntegrationTest
     [ HistorySubmission, HistorySubmissionEvent, HistoryDocument, HistoryDelivery ].each { |type| assert_empty type.all }
   end
 
+  test "a release probe cannot persist or send mail if the validation header is lost" do
+    payload = history_payload("photos", email: "probe@EXAMPLE.invalid")
+    assert_no_enqueued_jobs do
+      submit(payload, files: [ png ], validate: "1")
+      assert_response :ok
+      assert_equal({ "valid" => true }, response.parsed_body)
+      submit(payload, files: [ png ])
+      assert_response :unprocessable_entity
+      assert_equal [ "email" ], response.parsed_body.fetch("errors").keys
+    end
+    [ HistorySubmission, HistoryDocument, HistorySubmissionEvent, HistoryDelivery ].each { |type| assert_empty type.all }
+  end
+
   test "same request and file bytes replay exactly once while changed inputs conflict" do
     metadata = [ history_metadata, history_metadata.merge(caption: "Band concert program", license: "grant", rights: "Written permission from the printer") ]
     payload = history_payload("photos", attachments: metadata, basis: "scan")
