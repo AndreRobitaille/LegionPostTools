@@ -1,0 +1,44 @@
+<section class="history-evidence">
+  <%= render "shared/section_header", label: "Contribution", heading_tag: :h2 %>
+  <% if details["target_url"] %>
+    <p><%= link_to details["target_title"], details["target_url"], class: "history-link", rel: "noreferrer noopener", target: "_blank" %></p>
+    <p class="history-meta"><%= details["target_url"] %></p>
+  <% end %>
+  <dl class="history-facts">
+    <% { "before" => "On the website", "change" => "Suggested correction", "who" => "Name", "spot" => "Position in the photo",
+         "when" => "When", "where" => "Where", "people" => "People or group", "post" => "Post involvement", "account" => "Account" }.each do |field, label| %>
+      <% if details[field] %><dt><%= label %></dt><dd><%= details[field] %></dd><% end %>
+    <% end %>
+  </dl>
+
+  <%= render "shared/section_header", label: "Source and permission", heading_tag: :h2 %>
+  <dl class="history-facts">
+    <dt><%= HistorySubmission::SOURCES.fetch(details.fetch("basis")) %></dt><dd><%= details["evidence"] %></dd>
+    <dt>Public credit</dt><dd><%= @submission.credit %></dd>
+  </dl>
+  <p>The contributor confirmed permission to publish their words and share every file for publication. They confirmed the submission is complete.</p>
+
+  <% if @submission.documents.any? %>
+    <%= render "shared/section_header", label: "Original files", heading_tag: :h2 %>
+    <p class="history-meta">Private originals may contain personal details. Check each file before opening or sharing a copy.</p>
+    <% @submission.documents.each do |document| %>
+      <article class="history-file">
+        <h3>File <%= document.position %> · <%= document.filename %></h3>
+        <p class="history-text"><%= document.caption %></p>
+        <dl class="history-facts">
+          <dt>Source</dt><dd><%= document.origin %></dd>
+          <dt>Permission</dt><dd><%= HistoryDocument::LICENSES.fetch(document.license) %></dd>
+          <dt>File credit and terms</dt><dd><%= document.rights %></dd>
+        </dl>
+        <%= link_to "Download file #{document.position} (#{number_to_human_size(document.byte_size)})",
+          document_admin_history_submission_path(@submission, document_id: document.id), data: { turbo: false }, class: "btn-secondary" %>
+      </article>
+    <% end %>
+  <% end %>
+  <details class="history-contact">
+    <summary>Private contact information</summary>
+    <p class="history-meta">For follow-up only. Use the public credit above on the website.</p>
+    <p><%= @submission.full_name %></p><p><%= @submission.email %></p>
+    <% if @submission.phone.present? %><p><%= @submission.phone %></p><% end %>
+  </details>
+</section>

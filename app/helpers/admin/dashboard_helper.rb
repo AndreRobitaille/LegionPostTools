@@ -40,8 +40,10 @@ module Admin::DashboardHelper
         { label: "Meeting types", description: "Set up templates for your Post's meetings.", path: admin_meeting_types_path }
       ], visible: current_user.can?("manage_agendas") },
       { key: "public-website", column: :post, label: "Public website", destinations: [
-        { label: "Publishing", description: "Review content before visitors see it.", path: admin_website_publications_path }
-      ], visible: current_user.can?("publish_public_content") },
+        { label: "Publishing", description: "Review content before visitors see it.", path: admin_website_publications_path, visible: current_user.can?("publish_public_content") },
+        { label: "History submissions", description: "Check evidence, reply to contributors and track website updates.", path: admin_history_submissions_path,
+          visible: HistorySubmissions::Access.new(Organization.first!).allowed?(current_user) }
+      ] },
       { key: "operations", column: :work, label: "Processing", destinations: [
         { label: "Background Jobs", description: "Check agenda and minutes processing and work needing attention.", path: admin_jobs_path }
       ], visible: current_user.can_any?("manage_agendas", "manage_minutes") }

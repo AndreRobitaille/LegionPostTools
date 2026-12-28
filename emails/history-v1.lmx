@@ -1,0 +1,7 @@
+<Style backgroundColor="#FFFFFF" backgroundXPadding="12" backgroundYPadding="24" bodyColor="#FFFFFF" bodyXPadding="24" bodyYPadding="24" bodyFontFamily="Arial" bodyFontCategory="sans-serif" textBaseColor="#1B222B" textBaseFontSize="18" textBaseLineHeight="160" heading1Color="#0A2240" heading1FontSize="26" heading1LineHeight="125" dividerColor="#C6A15B" dividerBorderWidth="2" />
+<Paragraph fontSize="16" paddingBottom="14"><Strong textColor="#0A2240">{data.post_name}</Strong></Paragraph>
+<Divider color="#C6A15B" borderWidth="2" paddingBottom="24" />
+<H1 paddingBottom="16"><Strong>{data.subject}</Strong></H1>
+<Paragraph paddingBottom="16">{data.message}</Paragraph>
+<Paragraph paddingBottom="24">{data.instruction}</Paragraph>
+<Button href="{data.action_url}" align="left" bgColor="#0A2240" textColor="#FFFFFF" borderRadius="6">{data.action_label}</Button>

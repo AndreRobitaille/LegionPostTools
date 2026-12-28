@@ -70,13 +70,13 @@ module Loops
       result.fetch("isSuppressed")
     end
 
-    def send_transactional(payload, idempotency_key:)
-      request_json(:post, "transactional", payload: payload, idempotency_key: idempotency_key)
+    def send_transactional(payload, idempotency_key:, acknowledge_duplicate: true)
+      request_json(:post, "transactional", payload:, idempotency_key:, acknowledge_duplicate:)
     end
 
     private
 
-    def request_json(method, path, payload: nil, query: nil, idempotency_key: nil)
+    def request_json(method, path, payload: nil, query: nil, idempotency_key: nil, acknowledge_duplicate: false)
       raise "Open a Loops client session before updating contacts." unless @http
 
       attempts = 0
@@ -93,8 +93,8 @@ module Loops
           next
         end
 
-        # Only this dedicated endpoint/key uses a 409 as acknowledgement.
-        if method == :post && path == "transactional" && duplicate_acknowledgement?(response, idempotency_key)
+        # Keep the existing minutes acknowledgement policy. History holds a 409 for review.
+        if acknowledge_duplicate && method == :post && path == "transactional" && duplicate_acknowledgement?(response, idempotency_key)
           return { "success" => true }
         end
         return validate_response!(response,

@@ -1,6 +1,7 @@
 class PermissionGrant < ApplicationRecord
   CAPABILITIES = %w[
     publish_public_content
+    review_history_submissions
     manage_settings
     manage_people
     use_mobile_buddy_checks
@@ -20,10 +21,11 @@ class PermissionGrant < ApplicationRecord
     [ "Meetings", %w[manage_meeting_bodies manage_agendas manage_minutes] ],
     [ "Approvals", %w[approve_minutes attest_minutes record_minutes_approval] ],
     [ "Records", %w[view_internal_records] ],
-    [ "Public website", %w[publish_public_content] ]
+    [ "Public website", %w[publish_public_content review_history_submissions] ]
   ].freeze
 
   LABELS = {
+    "review_history_submissions" => "Review private History submissions",
     "publish_public_content" => "Publish public website content",
     "manage_settings" => "Manage app settings",
     "manage_people" => "Manage people and accounts",

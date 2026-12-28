@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Private reply · <%= members_site.name %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="turbo-cache-control" content="no-cache">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "tailwind" %>
+    <%= page_javascript controller: "history_reply" if action_name == "new" %>
+  </head>
+  <body class="app-body">
+    <main class="app-main">
+      <div class="history-reply">
+        <%= render "shared/section_header", label: "Post history" %>
+        <%= yield %>
+      </div>
+    </main>
+  </body>
+</html>

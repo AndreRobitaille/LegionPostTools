@@ -303,6 +303,16 @@ may cancel or restrict public output without acquiring publication authority;
 ordinary calendar edits never restore withdrawn content. See
 [Public publishing](PUBLIC_PUBLISHING.md) for the review and consent boundary.
 
+## History submissions
+
+The current Commander and explicitly designated History reviewers can read
+private submissions, download evidence, ask for clarification and record decisions
+under Officer tools → Public website. Use `review_history_submissions` for a
+trusted volunteer or office. This does not grant publishing or membership
+access. A publisher, administrator or personal minutes approver needs a separate
+review duty. See [History submissions](HISTORY_SUBMISSIONS.md) for the dated
+Commander designation, notices, contributor response and manual handoff.
+
 ## Buddy Check coordination and private care follow-up
 
 Current full private-outreach authority also permits the dedicated Buddy Checks

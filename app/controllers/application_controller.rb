@@ -13,6 +13,7 @@ class ApplicationController < ActionController::Base
 
   before_action :redirect_to_setup_if_needed
   before_action :resume_session
+  before_action :check_history_notice, if: -> { request.get? && authenticated? && (controller_path == "dashboard" || flash[:check_history]) }
 
   def current_user
     Current.agent_access_token&.user || Current.session&.user
@@ -69,6 +70,7 @@ class ApplicationController < ActionController::Base
     )
     cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax, secure: Rails.env.production? }
     Current.session = session
+    flash[:check_history] = true
   end
 
   def after_human_sign_in_path
@@ -119,6 +121,16 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  def check_history_notice
+    return if controller_path == "admin/history_submissions" || !request.format.html?
+
+    organization = Organization.first
+    return unless organization && HistorySubmissions::Access.new(organization).allowed?(current_user)
+
+    @open_history_count = HistorySubmission.open_work.where(organization: organization).count
+    response.set_header("Cache-Control", "no-store")
+  end
 
   def setup_complete?
     Installation.setup_completed?

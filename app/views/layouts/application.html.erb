@@ -33,6 +33,12 @@
       <% if alert.present? %>
         <p class="app-flash app-flash-alert" role="alert"><%= alert %></p>
       <% end %>
+      <% if @open_history_count.to_i.positive? %>
+        <aside class="history-notice" aria-label="History submissions">
+          <strong><%= pluralize(@open_history_count, "open History submission") %></strong>
+          <%= link_to "Review History submissions", admin_history_submissions_path, class: "btn-secondary" %>
+        </aside>
+      <% end %>
       <%= yield %>
     </main>
   </body>

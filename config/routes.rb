@@ -7,6 +7,11 @@ Rails.application.routes.draw do
     delete "remembered_sessions/:id", to: "sessions#destroy_remembered", as: :remembered_session
     resources :sessions, only: %i[index destroy]
   end
+  post "history_submissions/intake", to: "history_intakes#create", format: false
+  get "history/reply", to: "history_replies#new", as: :history_reply
+  post "history/reply/open", to: "history_replies#show", as: :open_history_reply
+  post "history/reply", to: "history_replies#create"
+  get "history/reply/received", to: "history_replies#received", as: :received_history_reply
   scope "/public/v1", controller: "public/v1/publications", format: false do
     match "featured_members", action: :featured, via: :all
     match "member_stories/:id", action: :story, via: :all
@@ -91,6 +96,9 @@ Rails.application.routes.draw do
     get :print, on: :member
   end
   namespace :admin do
+    resources :history_submissions, only: %i[index show update] do
+      get "documents/:document_id", on: :member, action: :download, as: :document
+    end
     resource :website_calendar, only: %i[show update], controller: "website_calendar" do
       post :preview
     end

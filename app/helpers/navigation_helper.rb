@@ -57,7 +57,7 @@ module NavigationHelper
     if path == "/membership" || path.start_with?("/membership/")
       return current_user&.full_membership_access? ? :officer_tools : :membership
     end
-    operational = %w[meetings meeting_types agenda_item_catalog_entries dated_agendas meeting_minutes minutes_draft_runs transcript_imports endeavors endeavor_history_runs website_publications]
+    operational = %w[meetings meeting_types agenda_item_catalog_entries dated_agendas meeting_minutes minutes_draft_runs transcript_imports endeavors endeavor_history_runs website_publications history_submissions]
     return :officer_tools if operational.any? { |part| path == "/admin/#{part}" || path.start_with?("/admin/#{part}/") }
     return :officer_tools if path.start_with?("/admin/jobs") && !current_user&.can?("manage_settings")
     return :calendar if path == "/calendar" || path.start_with?("/calendar/") || path == "/calendar_events" || path.start_with?("/calendar_events/")

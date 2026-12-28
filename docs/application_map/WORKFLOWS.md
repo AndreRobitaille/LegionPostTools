@@ -624,6 +624,20 @@ Policy/source basis: [publishing](../PUBLIC_PUBLISHING.md),
 - **Then:** Withdrawal/revocation/hide changes future reads even with old ETag; consumer never serves expired/unauthorized cached content or exposes credential to browser.
 - **Failures:** Wrong interval, missing origin/configuration, unsupported method, provider/feed outage, foreign identity or shared cache leakage. Separate companion rendering/cache delivery needs its own evidence.
 
+### PUB-07 — Receive and review a History contribution (P0)
+
+A visitor can send a private contribution through the public site with evidence,
+permission and a separate public credit. The [intake contract](../HISTORY_SUBMISSIONS.md)
+returns one reference per request, even after a lost response. Verify storage
+failure rolls back the set, a reused ID with changed content fails and website
+reader credentials never allow intake. The current Commander gets an email and
+sees open work on sign-in. Reviewers can assign, make notes, ask a question,
+decline or mark duplicates. Verify expired duties block reads and downloads,
+stale decisions fail and a replaced or used reply link cannot expose the next
+question. Reconcile interrupted emails without duplicating successful deliveries.
+Acceptance leaves the public site unchanged. Record the actual public link after
+a separate human update, retaining correspondence and earlier decisions.
+
 ## Delegated API and document delivery
 
 Policy/source basis: [roles](../ROLES.md), focused API documents,

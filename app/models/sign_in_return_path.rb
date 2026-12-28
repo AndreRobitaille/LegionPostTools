@@ -12,6 +12,7 @@ class SignInReturnPath
     %r{\A/endeavors(?:/[1-9]\d*)?\z},
     %r{\A/calendar\z},
     CALENDAR_EVENT_PATH,
+    %r{\A/admin/history_submissions\z},
     %r{\A/admin(?:/meetings(?:/[1-9]\d*(?:/minutes)?)?)?\z},
     %r{\A/admin/dated_agendas/[1-9]\d*/(?:edit|commander)\z}
   ].freeze

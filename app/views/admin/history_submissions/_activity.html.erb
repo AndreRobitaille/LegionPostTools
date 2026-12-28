@@ -1,0 +1,36 @@
+<section id="activity">
+  <%= render "shared/section_header", label: "Notes and replies", heading_tag: :h2 %>
+  <%= history_review_form("note") do |form| %>
+    <div class="fl">
+      <%= form.label :note, "Private note for reviewers" %>
+      <%= form.text_area :note, value: @review&.[](:note), class: "f", rows: 3, required: true, maxlength: 4000 %>
+    </div>
+    <%= form.submit "Save private note", class: "btn-secondary" %>
+  <% end %>
+  <ol class="history-events">
+    <% @events.reverse_each do |event| %>
+      <li>
+        <h3><%= history_event_label(event) %></h3>
+        <p class="history-meta"><%= [event.actor&.person&.full_name, event.created_at.strftime("%b %-d, %Y at %-I:%M %p %Z")].compact.join(" · ") %></p>
+        <% if event.body.present? %><p class="history-text"><%= event.body %></p><% end %>
+        <% event.deliveries.each do |delivery| %>
+          <p class="history-meta">
+            <%= HistoryDelivery::LABELS.fetch(delivery.kind) %> · <%= HistoryDelivery::STATUSES.fetch(delivery.status) %>
+            <% if delivery.delivered_at %> · <%= delivery.delivered_at.strftime("%b %-d, %Y at %-I:%M %p %Z") %><% end %>
+          </p>
+          <% if delivery.failure %><p class="history-warning"><%= delivery.failure %></p><% end %>
+          <% if delivery.status == "stopped" && (delivery.kind != "question" || event.open_question?) %>
+            <%= history_review_form("retry_delivery", suffix: delivery.id) do |form| %>
+              <%= form.hidden_field :delivery_id, value: delivery.id %>
+              <label class="history-confirm">
+                <%= form.check_box :confirmed, required: true %>
+                I checked with the email administrator that this message was never sent.
+              </label>
+              <%= form.submit "Retry email", class: "btn-secondary" %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</section>

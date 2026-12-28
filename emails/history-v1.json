@@ -1,0 +1,8 @@
+{
+  "subject": "{data.subject}",
+  "previewText": "Post history · {data.post_name}",
+  "fromName": "{data.post_name}",
+  "fromEmail": "commander",
+  "replyToEmail": "{data.reply_to}",
+  "emailFormat": "styled"
+}

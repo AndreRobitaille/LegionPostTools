@@ -1,0 +1,22 @@
+<% content_for :title, "Review History submission" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="history-work">
+  <%= link_to "History submissions", admin_history_submissions_path, class: "history-link" %>
+  <div class="page-lead">
+    <h1 class="page-title"><%= HistorySubmission::KINDS.fetch(@submission.kind) %></h1>
+    <p class="page-sub"><%= @submission.reference %> · Received <%= legion_date(@submission.created_at) %></p>
+  </div>
+  <nav class="history-jumps" data-turbo="false" aria-label="On this submission">
+    <%= link_to "Review actions", "#review", class: "history-link" %>
+    <%= link_to "Notes and replies", "#activity", class: "history-link" %>
+  </nav>
+  <div class="history-columns">
+    <div>
+      <%= render "evidence", details: @submission.details %>
+      <%= render "activity" %>
+    </div>
+    <aside id="review" aria-label="Review actions">
+      <%= render "review" %>
+    </aside>
+  </div>
+</div>

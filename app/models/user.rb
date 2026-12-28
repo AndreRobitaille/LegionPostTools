@@ -11,7 +11,7 @@ class User < ApplicationRecord
     record_minutes_approval
   ].freeze
   PRIVATE_AGENDA_NOTES_ROLE_CAPABILITIES = %w[approve_minutes attest_minutes].freeze
-  OFFICER_WORKSPACE_CAPABILITIES = (ADMIN_AREA_CAPABILITIES - %w[manage_settings] + %w[approve_minutes attest_minutes]).freeze
+  OFFICER_WORKSPACE_CAPABILITIES = (ADMIN_AREA_CAPABILITIES - %w[manage_settings] + %w[approve_minutes attest_minutes review_history_submissions]).freeze
 
   belongs_to :person
   has_many :membership_assignments, foreign_key: :assigned_to_id, dependent: :restrict_with_exception

@@ -276,6 +276,19 @@ Treat this as the accessory's persistent directory. Active Storage uses the Dock
 
 Passkeys require HTTPS and do not work by IP address.
 
+### Private History intake
+
+[History submissions](HISTORY_SUBMISSIONS.md) requires the separate encrypted
+`history_intake_token` shared only with the public server, `HISTORY_PUBLIC_ORIGIN`
+and a published transactional template configured as `history_loops_template_id`
+in encrypted credentials. Keep the website reader credential separate. Verify
+one enabled current Commander, the monitored reply address, the published template
+and the `reconcile_history_deliveries` worker schedule. Probe the authenticated
+multipart endpoint with `History-Validation-Only: 1`, synthetic content and a
+reserved `@example.invalid` address to prevent accidental creation.
+Check that submission, event, file and mail counts are unchanged. Never create a
+live test submission or send a test email as a routine release check.
+
 ### Minutes distribution and Loops lists
 
 Post 165 activated automatic PEC and monthly membership minutes email on October 19, 2026,
