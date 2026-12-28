@@ -1,0 +1,11 @@
+<h1 class="page-title">Open your private question</h1>
+<p>Keep the link the Post emailed you private. You don’t need a member account.</p>
+<%= form_with url: open_history_reply_path, scope: :history_reply, class: "stacked-form",
+  data: { controller: "history-reply", turbo: false } do |form| %>
+  <div class="fl">
+    <%= form.label :token, "Private link from your email" %>
+    <p class="fl-help">If the question doesn’t open, copy and paste the entire link here.</p>
+    <%= form.password_field :token, required: true, autocomplete: "off", class: "f", data: { history_reply_target: "link" } %>
+  </div>
+  <%= form.submit "Read the question", class: "btn-primary" %>
+<% end %>

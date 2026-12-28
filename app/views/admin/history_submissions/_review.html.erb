@@ -1,0 +1,89 @@
+<div class="card">
+  <h2 class="card-head"><span class="card-dia" aria-hidden="true">◆</span><span class="card-head-label">Review actions</span></h2>
+  <div class="card-body history-actions">
+    <%= history_status(@submission) %>
+    <% if @submission.status.in?(%w[pending waiting]) %>
+      <% if @submission.status == "waiting" %>
+        <% if @submission.current_question&.open_question? %>
+          <p class="history-meta">A question is open. Sending another or making a decision closes the previous link.</p>
+        <% else %>
+          <p class="history-warning">The reply link expired. Send another question to invite a reply.</p>
+        <% end %>
+      <% end %>
+      <p>After accepting, give the website editor the approved material separately. The public site stays unchanged.</p>
+      <%= history_review_form("accept") do |form| %>
+        <%= form.submit "Accept for handoff", class: "btn-primary" %>
+      <% end %>
+      <details <%= "open" if @review&.[](:operation) == "question" %>>
+        <summary>Ask for clarification</summary>
+        <%= history_review_form("question") do |form| %>
+          <div class="fl">
+            <%= form.label :question, "Question for the contributor" %>
+            <p class="fl-help">They’ll get a private link to read and answer it within 14 days. Leave out private notes.</p>
+            <%= form.text_area :question, value: @review&.[](:question), class: "f", rows: 5, required: true, maxlength: 4000 %>
+          </div>
+          <%= form.submit "Send question link", class: "btn-secondary" %>
+        <% end %>
+      </details>
+      <details <%= "open" if @review&.[](:operation) == "duplicate" %>>
+        <summary>Mark as duplicate</summary>
+        <%= history_review_form("duplicate") do |form| %>
+          <div class="fl">
+            <%= form.label :reference, "Original reference" %>
+            <%= form.text_field :reference, value: @review&.[](:reference), required: true, class: "f", placeholder: "H-…" %>
+          </div>
+          <%= form.submit "Mark duplicate", class: "btn-secondary" %>
+        <% end %>
+      </details>
+      <details <%= "open" if @review&.[](:operation) == "decline" %>>
+        <summary>Decline submission</summary>
+        <%= history_review_form("decline") do |form| %>
+          <div class="fl">
+            <%= form.label :reason, "Private reason" %>
+            <%= form.text_area :reason, value: @review&.[](:reason), class: "f", rows: 3, required: true, maxlength: 4000 %>
+          </div>
+          <%= form.submit "Decline submission", class: "btn-return" %>
+        <% end %>
+      </details>
+    <% else %>
+      <% if @submission.status == "accepted" %>
+        <p>Have the website editor make the change. After checking it on the public site, record the link here.</p>
+        <%= history_review_form("publish") do |form| %>
+          <div class="fl">
+            <%= form.label :published_url, "Published History link" %>
+            <%= form.url_field :published_url, value: @review&.[](:published_url), required: true, class: "f", maxlength: 1024 %>
+          </div>
+          <%= form.submit "Record publication", class: "btn-confirm" %>
+        <% end %>
+      <% elsif @submission.published_url %>
+        <p><%= link_to "View published item", @submission.published_url, rel: "noreferrer noopener", target: "_blank", class: "history-link" %></p>
+      <% elsif @submission.duplicate_of %>
+        <p><%= link_to "Original #{@submission.duplicate_of.reference}", admin_history_submission_path(@submission.duplicate_of), class: "history-link" %></p>
+      <% end %>
+      <details <%= "open" if @review&.[](:operation) == "reopen" %>>
+        <summary>Reopen for review</summary>
+        <%= history_review_form("reopen") do |form| %>
+          <div class="fl">
+            <%= form.label :reason, "Reason for reopening" %>
+            <p class="fl-help">Earlier decisions stay in the record. The public site stays unchanged.</p>
+            <%= form.text_area :reason, value: @review&.[](:reason), class: "f", rows: 3, required: true, maxlength: 4000 %>
+          </div>
+          <%= form.submit "Reopen for review", class: "btn-secondary" %>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+</div>
+<% if @submission.open? %>
+  <%= history_review_form("assign") do |form| %>
+    <div class="fl">
+      <%= form.label :assigned_to_id, "Assigned reviewer" %>
+      <% if @submission.assigned_to && !@reviewers.include?(@submission.assigned_to) %>
+        <p class="history-warning">The previous reviewer no longer has access.</p>
+      <% end %>
+      <%= form.collection_select :assigned_to_id, @reviewers, :id, ->(user) { user.person.full_name },
+        { include_blank: "Unassigned", selected: @submission.assigned_to_id }, class: "f" %>
+    </div>
+    <%= form.submit "Update reviewer", class: "btn-secondary" %>
+  <% end %>
+<% end %>

@@ -44,6 +44,7 @@ env:
     WEB_CONCURRENCY: 2
     RAILS_LOG_LEVEL: info
     APP_HOST: members.wipost165.org
+    HISTORY_PUBLIC_ORIGIN: https://wipost165.org
     MEMBERS_SITE_NAME: Post 165 Members
     MEMBERS_SITE_DESCRIPTION: Meeting agendas, minutes, and member resources for Post 165 in Two Rivers. Member sign-in required.
     MEMBERS_SITE_ORIGIN: https://members.wipost165.org

@@ -38,8 +38,8 @@ class SetupController < ApplicationController
         user = User.create!(person: person, email_address: email_address, email_verified_at: Time.current)
       end
 
-      # Website publication needs a separately chosen editorial grant, even on first setup.
-      PermissionGrant::CAPABILITIES.excluding("publish_public_content").each do |capability|
+      # Website work needs separately chosen grants, even on first setup.
+      PermissionGrant::CAPABILITIES.excluding("publish_public_content", "review_history_submissions").each do |capability|
         PermissionGrant.find_or_create_by!(user: user, capability: capability)
       end
 

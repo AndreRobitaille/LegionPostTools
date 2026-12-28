@@ -1,0 +1,38 @@
+<% content_for :title, "History submissions" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="history-work">
+  <%= link_to "Officer tools", officer_tools_path, class: "history-link" %>
+  <div class="page-lead">
+    <h1 class="page-title">History submissions</h1>
+    <p class="page-sub">Check the evidence and permissions before passing material to the website editor.</p>
+  </div>
+  <nav class="history-filters" aria-label="Filter submissions">
+    <%= link_to "Open work", admin_history_submissions_path, aria: { current: !@closed ? "page" : nil } %>
+    <%= link_to "Completed", admin_history_submissions_path(filter: "closed"), aria: { current: @closed ? "page" : nil } %>
+  </nav>
+  <% if @submissions.any? %>
+    <div class="mrow-list">
+      <% @submissions.each do |submission| %>
+        <%= link_to admin_history_submission_path(submission), class: ["mrow", "catrow", ("mrow--important" if submission.status == "pending")] do %>
+          <span class="mrow-id">
+            <span class="mrow-name"><%= HistorySubmission::KINDS.fetch(submission.kind) %></span>
+            <span class="mrow-sub"><%= truncate(submission.details["target_title"] || [submission.details["when"], submission.details["where"]].join(" · "), length: 100) %></span>
+            <span class="mrow-sub"><%= submission.reference %> · <%= legion_date(submission.created_at) %></span>
+            <span class="mrow-sub"><%= submission.assigned_to&.person&.full_name || "Unassigned" %></span>
+          </span>
+          <span class="mrow-status">
+            <%= history_status(submission) %>
+            <% if @stopped.include?(submission.id) %><span class="history-warning">Check email delivery</span><% end %>
+          </span>
+          <span class="mrow-cue"><%= @closed ? "View record" : "Review" %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="empty"><p><%= @closed ? "No completed reviews yet." : "No open submissions. New contributions will appear here." %></p></div>
+  <% end %>
+  <nav class="btnrow" aria-label="Submission pages">
+    <% if @page > 1 %><%= link_to "Previous page", admin_history_submissions_path(filter: params[:filter], page: @page - 1), class: "btn-secondary" %><% end %>
+    <% if @next_page %><%= link_to "Next page", admin_history_submissions_path(filter: params[:filter], page: @page + 1), class: "btn-secondary" %><% end %>
+  </nav>
+</div>

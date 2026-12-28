@@ -42,6 +42,7 @@ class SetupControllerTest < ActionDispatch::IntegrationTest
     assert_equal "post165@example.org", organization.public_email
     assert user.can?("manage_settings")
     assert_not user.can?("publish_public_content")
+    assert_not user.can?("review_history_submissions")
     assert_not PositionCapabilityGrant.exists?(capability: "publish_public_content")
     assert_equal 11, organization.position_titles.count
     assert_equal 2, organization.meeting_bodies.count

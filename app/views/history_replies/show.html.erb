@@ -1,0 +1,13 @@
+<h1 class="page-title">A question from <%= @submission.organization.name %></h1>
+<p class="history-meta">Your reference · <%= @submission.reference %></p>
+<p class="history-text"><%= @question.body %></p>
+<%= form_with url: history_reply_path, scope: :history_reply, class: "stacked-form", data: { turbo: false } do |form| %>
+  <%= form.hidden_field :token, value: @token %>
+  <div class="fl">
+    <%= form.label :answer, "Your reply" %>
+    <p class="fl-help">Only Post reviewers will receive this reply. Keep sensitive information out. You can send one reply with this link.</p>
+    <% if @error %><p class="history-warning" role="alert"><%= @error %></p><% end %>
+    <%= form.text_area :answer, value: @answer, rows: 6, maxlength: 4000, required: true, class: "f", autocomplete: "off" %>
+  </div>
+  <%= form.submit "Send my reply", class: "btn-primary" %>
+<% end %>

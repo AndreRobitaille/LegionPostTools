@@ -1,0 +1,192 @@
+.history-notice,
+.history-filters,
+.history-jumps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 14px 0 22px;
+}
+
+.history-notice {
+  max-width: var(--w-main);
+  padding: 14px 18px;
+  background: var(--color-paper);
+  border-inline-start: 4px solid var(--color-gold);
+  color: var(--color-navy);
+}
+
+.history-work,
+.history-reply {
+  max-width: var(--w-main);
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.history-reply {
+  max-width: var(--w-form);
+  margin: 32px auto;
+}
+
+.history-reply .stacked-form {
+  margin-top: 22px;
+}
+
+.history-link,
+.history-filters a,
+.history-work summary {
+  color: var(--color-navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.history-work summary,
+.history-filters a {
+  padding-block: 12px;
+}
+
+.history-filters a[aria-current] {
+  border-bottom: 3px solid var(--color-gold);
+  text-decoration: none;
+}
+
+.history-work :is(a, input, textarea, select, summary):focus-visible,
+.history-reply :is(input, textarea):focus-visible {
+  outline: 3px solid var(--color-officer-blue);
+  outline-offset: 2px;
+}
+
+.history-work .mrow:focus-visible {
+  outline-offset: -3px;
+}
+
+.history-work .mrow-status {
+  flex-basis: 242px;
+}
+
+.history-work .st,
+.history-work .sec-head-label {
+  white-space: normal;
+}
+
+.history-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--w-rail);
+  gap: 32px;
+}
+
+.history-columns > * {
+  min-width: 0;
+}
+
+.history-work .history-meta,
+.history-reply .history-meta {
+  display: block;
+  font-size: 14px;
+  color: var(--color-muted);
+  margin: 4px 0;
+}
+
+.history-facts {
+  margin: 14px 0 22px;
+}
+
+.history-facts dt,
+.history-work h3 {
+  margin-top: 12px;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.history-facts dd,
+.history-text {
+  white-space: pre-wrap;
+}
+
+.history-text {
+  margin: 10px 0 16px;
+}
+
+.history-evidence .sec-head:not(:first-child),
+.history-contact,
+.history-events {
+  margin-top: 26px;
+}
+
+.history-file,
+.history-events li {
+  padding-block: 10px 16px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.history-contact {
+  padding: 2px 16px;
+  background: var(--color-paper);
+  border-inline-start: 3px solid var(--color-navy);
+  margin-bottom: 28px;
+}
+
+.history-contact[open] {
+  padding-bottom: 16px;
+}
+
+.history-actions > p,
+.history-actions > form {
+  margin-block: 12px;
+}
+
+.history-actions details {
+  border-top: 1px solid var(--rule);
+}
+
+.history-actions .history-form.stacked-form {
+  padding: 0 0 8px;
+  box-shadow: none;
+  border: 0;
+}
+
+.history-work .history-form input[type="submit"],
+.history-reply input[type="submit"] {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.history-warning {
+  display: block;
+  color: var(--color-legionred);
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.history-confirm {
+  display: block;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+  .history-columns {
+    display: block;
+  }
+
+  .history-columns aside {
+    max-width: var(--w-form);
+    margin-top: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .history-work .mrow-status {
+    flex: 1 1 145px;
+  }
+
+  .history-work .mrow-id {
+    flex-basis: 100%;
+  }
+
+  .history-work .mrow-cue {
+    white-space: normal;
+  }
+}

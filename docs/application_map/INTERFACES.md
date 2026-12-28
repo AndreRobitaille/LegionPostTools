@@ -100,6 +100,9 @@ Sources: corresponding [controller ledger](SOURCE_INVENTORY.md),
 
 | Interface | Pages and actions | Authority/data | Workflows |
 | --- | --- | --- | --- |
+| [History intake](../HISTORY_SUBMISSIONS.md) `POST /history_submissions/intake` | Private contribution with matching evidence files, validation only or idempotent receipt | Dedicated server bearer allows creation only | PUB-07 |
+| Officer tools → Public website → History submissions `/admin/history_submissions` | Sign-in notice, assignment, private downloads, questions, notes, decisions, email recovery and publication tracking | Current Commander or explicit History reviewer, no publication authority implied | PUB-07 |
+| Contributor reply `/history/reply` | Read and answer the current question once | Expiring signed link, no Post account or access to the original | PUB-07 |
 | Website connections `/admin/website_access_tokens` | List, create, one-time reveal/copy, revoke consequence/action | `manage_settings` plus recent browser identity on issuance; Post-owned persistent token, no editorial authority | PUB-01 |
 | Public website `/admin/website_publications` | Introductions/event publications, draft review beside published copy; homepage selection, calendar defaults link | `publish_public_content`; introductions independent of Person, opaque public IDs | PUB-02–05 |
 | Introduction review `/admin/website_publications/:id/edit` | Draft wording, portrait upload/output previews, consent note, publish/withdraw; feature up to three | Exact draft/portrait consent and reviewed version; no auto-publication on Save | PUB-02–03 |

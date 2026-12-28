@@ -275,3 +275,18 @@ for short email labels, the attachment instruction and separate automatic status
 - [Minutes immutability migration](../../db/migrate/20260902010100_protect_membership_approved_minutes.rb): database protection for final minutes.
 - [CI](../../.github/workflows/ci.yml), [system-test setup](../../test/application_system_test_case.rb): runner discovery only; coverage/effectiveness not assessed.
 - [Deployment guide](../DEPLOYMENT.md): guarded operating boundary; deployment/live checks were not performed.
+
+## Private History submissions
+
+Scoped additions for [PUB-07](WORKFLOWS.md#pub-07--receive-and-review-a-history-contribution-p0)
+on December 28, 2026, against base `dee3cf181300a01a9f2846c7d494005a7508a7e3`.
+See [History submissions](../HISTORY_SUBMISSIONS.md) for policy and delivery limits.
+
+| Work | Sources | Controller actions or job entry |
+| --- | --- | --- |
+| Intake | [history_intakes_controller.rb](../../app/controllers/history_intakes_controller.rb), [history_intake_gate.rb](../../lib/middleware/history_intake_gate.rb), [intake.rb](../../app/services/history_submissions/intake.rb), [links.rb](../../app/services/history_submissions/links.rb) | create |
+| Review | [history_submissions_controller.rb](../../app/controllers/admin/history_submissions_controller.rb), [history_submissions_helper.rb](../../app/helpers/admin/history_submissions_helper.rb), [access.rb](../../app/services/history_submissions/access.rb), [review.rb](../../app/services/history_submissions/review.rb) | index, show, update, download |
+| Review screens | [_activity.html.erb](../../app/views/admin/history_submissions/_activity.html.erb), [_evidence.html.erb](../../app/views/admin/history_submissions/_evidence.html.erb), [_review.html.erb](../../app/views/admin/history_submissions/_review.html.erb), [index.html.erb](../../app/views/admin/history_submissions/index.html.erb), [show.html.erb](../../app/views/admin/history_submissions/show.html.erb), [history_submissions.css](../../app/assets/stylesheets/history_submissions.css) | Supporting files |
+| Contributor response | [history_replies_controller.rb](../../app/controllers/history_replies_controller.rb), [history_reply_controller.js](../../app/javascript/controllers/history_reply_controller.js), [history_reply.html.erb](../../app/views/layouts/history_reply.html.erb), [new.html.erb](../../app/views/history_replies/new.html.erb), [received.html.erb](../../app/views/history_replies/received.html.erb), [show.html.erb](../../app/views/history_replies/show.html.erb), [unavailable.html.erb](../../app/views/history_replies/unavailable.html.erb) | new, show, create, received |
+| Records | [history_delivery.rb](../../app/models/history_delivery.rb), [history_document.rb](../../app/models/history_document.rb), [history_submission.rb](../../app/models/history_submission.rb), [history_submission_event.rb](../../app/models/history_submission_event.rb) | Supporting files |
+| Delivery | [history_delivery_job.rb](../../app/jobs/history_delivery_job.rb), [message.rb](../../app/services/history_submissions/message.rb), [history_mailer.rb](../../app/mailers/history_mailer.rb), [notice.text.erb](../../app/views/history_mailer/notice.text.erb), [history-v1.json](../../emails/history-v1.json), [history-v1.lmx](../../emails/history-v1.lmx) | perform |

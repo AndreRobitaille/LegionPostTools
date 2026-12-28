@@ -1427,6 +1427,173 @@ ALTER SEQUENCE public.endeavors_id_seq OWNED BY public.endeavors.id;
 
 
 --
+-- Name: history_deliveries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.history_deliveries (
+    id bigint NOT NULL,
+    history_submission_event_id bigint NOT NULL,
+    kind character varying NOT NULL,
+    status character varying DEFAULT 'queued'::character varying NOT NULL,
+    idempotency_key uuid DEFAULT gen_random_uuid() NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    next_attempt_at timestamp(6) without time zone NOT NULL,
+    delivered_at timestamp(6) without time zone,
+    provider_id character varying,
+    failure character varying,
+    first_attempt_at timestamp(6) without time zone,
+    message_digest character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT chk_rails_626a156ca4 CHECK (((kind)::text = ANY ((ARRAY['commander'::character varying, 'receipt'::character varying, 'question'::character varying])::text[]))),
+    CONSTRAINT chk_rails_86d5bc8486 CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'sent'::character varying, 'stopped'::character varying, 'cancelled'::character varying])::text[])))
+);
+
+
+--
+-- Name: history_deliveries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.history_deliveries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: history_deliveries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.history_deliveries_id_seq OWNED BY public.history_deliveries.id;
+
+
+--
+-- Name: history_documents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.history_documents (
+    id bigint NOT NULL,
+    history_submission_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    key character varying NOT NULL,
+    filename character varying NOT NULL,
+    content_type character varying NOT NULL,
+    byte_size integer NOT NULL,
+    sha256 character varying NOT NULL,
+    caption text NOT NULL,
+    origin character varying NOT NULL,
+    license character varying NOT NULL,
+    rights character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: history_documents_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.history_documents_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: history_documents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.history_documents_id_seq OWNED BY public.history_documents.id;
+
+
+--
+-- Name: history_submission_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.history_submission_events (
+    id bigint NOT NULL,
+    history_submission_id bigint NOT NULL,
+    actor_id bigint,
+    assigned_to_id bigint,
+    action character varying NOT NULL,
+    body text,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: history_submission_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.history_submission_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: history_submission_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.history_submission_events_id_seq OWNED BY public.history_submission_events.id;
+
+
+--
+-- Name: history_submissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.history_submissions (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    request_id uuid NOT NULL,
+    request_digest character varying NOT NULL,
+    reference character varying NOT NULL,
+    kind character varying NOT NULL,
+    full_name character varying NOT NULL,
+    email character varying NOT NULL,
+    phone character varying,
+    credit character varying NOT NULL,
+    details jsonb NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    assigned_to_id bigint,
+    duplicate_of_id bigint,
+    published_url character varying,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT chk_rails_499abbdf7e CHECK ((((status)::text = 'published'::text) = (published_url IS NOT NULL))),
+    CONSTRAINT chk_rails_66a6997961 CHECK (((kind)::text = ANY ((ARRAY['photos'::character varying, 'story'::character varying, 'fix'::character varying, 'identify'::character varying])::text[]))),
+    CONSTRAINT chk_rails_82e37dc9d4 CHECK (((((status)::text = 'duplicate'::text) = (duplicate_of_id IS NOT NULL)) AND (duplicate_of_id <> id))),
+    CONSTRAINT chk_rails_dd2a8505e4 CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'waiting'::character varying, 'accepted'::character varying, 'published'::character varying, 'declined'::character varying, 'duplicate'::character varying])::text[])))
+);
+
+
+--
+-- Name: history_submissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.history_submissions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: history_submissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.history_submissions_id_seq OWNED BY public.history_submissions.id;
+
+
+--
 -- Name: installations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3111,7 +3278,7 @@ CREATE TABLE public.permission_grants (
     capability character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT permission_grants_capability_check CHECK (((capability)::text = ANY (ARRAY[('manage_settings'::character varying)::text, ('manage_people'::character varying)::text, ('manage_meeting_bodies'::character varying)::text, ('manage_agendas'::character varying)::text, ('manage_minutes'::character varying)::text, ('approve_minutes'::character varying)::text, ('attest_minutes'::character varying)::text, ('record_minutes_approval'::character varying)::text, ('view_internal_records'::character varying)::text, ('publish_public_content'::character varying)::text, ('use_mobile_buddy_checks'::character varying)::text, ('export_buddy_contacts'::character varying)::text])))
+    CONSTRAINT permission_grants_capability_check CHECK (((capability)::text = ANY ((ARRAY['manage_settings'::character varying, 'manage_people'::character varying, 'manage_meeting_bodies'::character varying, 'manage_agendas'::character varying, 'manage_minutes'::character varying, 'approve_minutes'::character varying, 'attest_minutes'::character varying, 'record_minutes_approval'::character varying, 'view_internal_records'::character varying, 'publish_public_content'::character varying, 'use_mobile_buddy_checks'::character varying, 'export_buddy_contacts'::character varying, 'review_history_submissions'::character varying])::text[])))
 );
 
 
@@ -3179,7 +3346,7 @@ CREATE TABLE public.position_capability_grants (
     capability character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT position_capability_grants_capability_check CHECK (((capability)::text = ANY (ARRAY[('manage_people'::character varying)::text, ('manage_meeting_bodies'::character varying)::text, ('manage_agendas'::character varying)::text, ('manage_minutes'::character varying)::text, ('approve_minutes'::character varying)::text, ('attest_minutes'::character varying)::text, ('record_minutes_approval'::character varying)::text, ('view_internal_records'::character varying)::text, ('publish_public_content'::character varying)::text, ('use_mobile_buddy_checks'::character varying)::text, ('export_buddy_contacts'::character varying)::text])))
+    CONSTRAINT position_capability_grants_capability_check CHECK (((capability)::text = ANY ((ARRAY['manage_people'::character varying, 'manage_meeting_bodies'::character varying, 'manage_agendas'::character varying, 'manage_minutes'::character varying, 'approve_minutes'::character varying, 'attest_minutes'::character varying, 'record_minutes_approval'::character varying, 'view_internal_records'::character varying, 'publish_public_content'::character varying, 'use_mobile_buddy_checks'::character varying, 'export_buddy_contacts'::character varying, 'review_history_submissions'::character varying])::text[])))
 );
 
 
@@ -3777,6 +3944,34 @@ ALTER TABLE ONLY public.endeavor_updates ALTER COLUMN id SET DEFAULT nextval('pu
 --
 
 ALTER TABLE ONLY public.endeavors ALTER COLUMN id SET DEFAULT nextval('public.endeavors_id_seq'::regclass);
+
+
+--
+-- Name: history_deliveries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_deliveries ALTER COLUMN id SET DEFAULT nextval('public.history_deliveries_id_seq'::regclass);
+
+
+--
+-- Name: history_documents id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_documents ALTER COLUMN id SET DEFAULT nextval('public.history_documents_id_seq'::regclass);
+
+
+--
+-- Name: history_submission_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submission_events ALTER COLUMN id SET DEFAULT nextval('public.history_submission_events_id_seq'::regclass);
+
+
+--
+-- Name: history_submissions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submissions ALTER COLUMN id SET DEFAULT nextval('public.history_submissions_id_seq'::regclass);
 
 
 --
@@ -4415,6 +4610,38 @@ ALTER TABLE ONLY public.endeavors
 
 
 --
+-- Name: history_deliveries history_deliveries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_deliveries
+    ADD CONSTRAINT history_deliveries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: history_documents history_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_documents
+    ADD CONSTRAINT history_documents_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: history_submission_events history_submission_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submission_events
+    ADD CONSTRAINT history_submission_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: history_submissions history_submissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submissions
+    ADD CONSTRAINT history_submissions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: installations installations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4945,6 +5172,13 @@ CREATE INDEX idx_on_agenda_item_catalog_entry_id_af09cfc728 ON public.meeting_ty
 
 
 --
+-- Name: idx_on_history_submission_event_id_kind_2172cd9613; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_history_submission_event_id_kind_2172cd9613 ON public.history_deliveries USING btree (history_submission_event_id, kind);
+
+
+--
 -- Name: idx_on_official_action_confirmation_id_40172e0bce; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4970,6 +5204,13 @@ CREATE UNIQUE INDEX idx_on_organization_id_person_id_revision_a79ab4ad74 ON publ
 --
 
 CREATE UNIQUE INDEX idx_on_organization_id_source_key_ecf47169eb ON public.agenda_item_catalog_entries USING btree (organization_id, source_key) WHERE (source_key IS NOT NULL);
+
+
+--
+-- Name: idx_on_organization_id_status_created_at_47b695610c; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_organization_id_status_created_at_47b695610c ON public.history_submissions USING btree (organization_id, status, created_at);
 
 
 --
@@ -5733,6 +5974,83 @@ CREATE INDEX index_endeavors_on_organization_id_and_raise_by_on ON public.endeav
 --
 
 CREATE INDEX index_endeavors_on_organization_id_and_status ON public.endeavors USING btree (organization_id, status);
+
+
+--
+-- Name: index_history_deliveries_on_status_and_next_attempt_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_deliveries_on_status_and_next_attempt_at ON public.history_deliveries USING btree (status, next_attempt_at);
+
+
+--
+-- Name: index_history_documents_on_history_submission_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_history_documents_on_history_submission_id_and_position ON public.history_documents USING btree (history_submission_id, "position");
+
+
+--
+-- Name: index_history_documents_on_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_history_documents_on_key ON public.history_documents USING btree (key);
+
+
+--
+-- Name: index_history_submission_events_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_submission_events_on_actor_id ON public.history_submission_events USING btree (actor_id);
+
+
+--
+-- Name: index_history_submission_events_on_assigned_to_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_submission_events_on_assigned_to_id ON public.history_submission_events USING btree (assigned_to_id);
+
+
+--
+-- Name: index_history_submission_events_on_history_submission_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_submission_events_on_history_submission_id ON public.history_submission_events USING btree (history_submission_id);
+
+
+--
+-- Name: index_history_submissions_on_assigned_to_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_submissions_on_assigned_to_id ON public.history_submissions USING btree (assigned_to_id);
+
+
+--
+-- Name: index_history_submissions_on_duplicate_of_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_submissions_on_duplicate_of_id ON public.history_submissions USING btree (duplicate_of_id);
+
+
+--
+-- Name: index_history_submissions_on_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_history_submissions_on_organization_id ON public.history_submissions USING btree (organization_id);
+
+
+--
+-- Name: index_history_submissions_on_reference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_history_submissions_on_reference ON public.history_submissions USING btree (reference);
+
+
+--
+-- Name: index_history_submissions_on_request_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_history_submissions_on_request_id ON public.history_submissions USING btree (request_id);
 
 
 --
@@ -7505,6 +7823,14 @@ ALTER TABLE ONLY public.dated_agenda_roll_call_entries
 
 
 --
+-- Name: history_submissions fk_rails_3115d97170; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submissions
+    ADD CONSTRAINT fk_rails_3115d97170 FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+
+
+--
 -- Name: membership_contacts fk_rails_3193b30d30; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7670,6 +7996,14 @@ ALTER TABLE ONLY public.dated_agenda_items
 
 ALTER TABLE ONLY public.endeavor_history_guidances
     ADD CONSTRAINT fk_rails_492f4de4eb FOREIGN KEY (endeavor_id) REFERENCES public.endeavors(id);
+
+
+--
+-- Name: history_submission_events fk_rails_499c61024b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submission_events
+    ADD CONSTRAINT fk_rails_499c61024b FOREIGN KEY (actor_id) REFERENCES public.users(id);
 
 
 --
@@ -7945,6 +8279,14 @@ ALTER TABLE ONLY public.membership_summaries
 
 
 --
+-- Name: history_submission_events fk_rails_7043579008; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submission_events
+    ADD CONSTRAINT fk_rails_7043579008 FOREIGN KEY (assigned_to_id) REFERENCES public.users(id);
+
+
+--
 -- Name: oauth_access_tokens fk_rails_732cb83ab7; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8110,6 +8452,14 @@ ALTER TABLE ONLY public.minutes_membership_approvals
 
 ALTER TABLE ONLY public.endeavor_updates
     ADD CONSTRAINT fk_rails_8ea80fc3d4 FOREIGN KEY (endeavor_id) REFERENCES public.endeavors(id);
+
+
+--
+-- Name: history_submissions fk_rails_909897bf89; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submissions
+    ADD CONSTRAINT fk_rails_909897bf89 FOREIGN KEY (assigned_to_id) REFERENCES public.users(id);
 
 
 --
@@ -8385,6 +8735,14 @@ ALTER TABLE ONLY public.loops_roster_syncs
 
 
 --
+-- Name: history_documents fk_rails_b1acaaed50; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_documents
+    ADD CONSTRAINT fk_rails_b1acaaed50 FOREIGN KEY (history_submission_id) REFERENCES public.history_submissions(id);
+
+
+--
 -- Name: meeting_bodies fk_rails_b28ebf3690; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8609,6 +8967,14 @@ ALTER TABLE ONLY public.website_access_tokens
 
 
 --
+-- Name: history_deliveries fk_rails_d8277c7a0c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_deliveries
+    ADD CONSTRAINT fk_rails_d8277c7a0c FOREIGN KEY (history_submission_event_id) REFERENCES public.history_submission_events(id);
+
+
+--
 -- Name: minutes_outcomes fk_rails_d9c6f1aace; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8705,6 +9071,14 @@ ALTER TABLE ONLY public.membership_drives
 
 
 --
+-- Name: history_submission_events fk_rails_ec11ceef30; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submission_events
+    ADD CONSTRAINT fk_rails_ec11ceef30 FOREIGN KEY (history_submission_id) REFERENCES public.history_submissions(id);
+
+
+--
 -- Name: minutes_distribution_settings fk_rails_eccead8bfd; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8718,6 +9092,14 @@ ALTER TABLE ONLY public.minutes_distribution_settings
 
 ALTER TABLE ONLY public.oauth_access_tokens
     ADD CONSTRAINT fk_rails_ee63f25419 FOREIGN KEY (resource_owner_id) REFERENCES public.users(id);
+
+
+--
+-- Name: history_submissions fk_rails_efef37516f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.history_submissions
+    ADD CONSTRAINT fk_rails_efef37516f FOREIGN KEY (duplicate_of_id) REFERENCES public.history_submissions(id);
 
 
 --
@@ -8831,6 +9213,7 @@ ALTER TABLE ONLY public.agent_access_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261228010000'),
 ('20261214010200'),
 ('20261214010100'),
 ('20261214010000'),

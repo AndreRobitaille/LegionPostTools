@@ -7,6 +7,23 @@ module MailDelivery
   class LoopsBackend
     ENDPOINT = URI("https://app.loops.so/api/v1/transactional").freeze
 
+    def history_retry_window
+      23.hours
+    end
+
+    def history_payload(email:, variables:)
+      template = ENV.fetch("HISTORY_LOOPS_TEMPLATE_ID") { Rails.application.credentials.history_loops_template_id }
+      raise HistorySubmissions::Message::Unavailable, "Check the History email template." if template.blank?
+
+      { transactionalId: template, email:, addToAudience: false, dataVariables: variables }
+    end
+
+    def deliver_history(payload, idempotency_key:)
+      Loops::Client.new.open do |client|
+        client.send_transactional(payload, idempotency_key:, acknowledge_duplicate: false)
+      end
+    end
+
     def deliver_magic_link(user:, login_url:, login_code:)
       post(
         transactionalId: ENV.fetch("LOOPS_MAGIC_LINK_TEMPLATE_ID"),

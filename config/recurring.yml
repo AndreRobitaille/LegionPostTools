@@ -10,6 +10,10 @@
 #     schedule: at 5am every day
 
 production:
+  reconcile_history_deliveries:
+    class: HistoryDeliveryJob
+    queue: background
+    schedule: every 2 minutes
   reconcile_minutes_distribution:
     class: MinutesDistributionReconcileJob
     queue: background
