@@ -17,7 +17,7 @@ gem "stimulus-rails"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
 # Server-rendered calendar; application templates own its appearance.
-gem "simple_calendar", "~> 3.1"
+gem "simple_calendar", "~> 3.2"
 gem "icalendar", "~> 2.14"
 # Render selected sections of the maintained Post guides for in-app Help.
 gem "kramdown", "~> 2.5", require: false
